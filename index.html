@@ -685,7 +685,7 @@ async function remoteSearch(q, skip){
   if (seq !== pickSeq || !$('cRemote')) return;
   let h = '';
   if (rows.length) h += '<div class="csec">世界城市 · World cities</div>' + rows.map(r => optHTML(r.name, r.cc, +r.people)).join('');
-  if (fuzzy.length) h += `<div class="csec">没找到“${esc(q)}”，你是不是要找 · Did you mean</div>` + fuzzy.map(r => optHTML(r.name, r.cc, +r.people)).join('');
+  if (fuzzy.length) h += `<div class="csec">${rows.length ? '名字相近的城市 · Similar names' : '没找到“' + esc(q) + '”，你是不是要找 · Did you mean'}</div>` + fuzzy.map(r => optHTML(r.name, r.cc, +r.people)).join('');
   if (!rows.length && !fuzzy.length) h += `<div class="count">没找到“${esc(q)}”这个城市，换个写法试试（中文或英文）· City not found, try another spelling</div>`;
   $('cRemote').innerHTML = h; bindOpts();
 }
