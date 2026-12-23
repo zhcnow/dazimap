@@ -364,12 +364,13 @@ const map = L.map('map', {zoomControl:true}).setView([0, -60], 2);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, attribution:'&copy; OpenStreetMap'}).addTo(map);
 const layer = L.layerGroup().addTo(map);
 let me = null, meMarker = null, people = [];
-function centerCity(city){
+function centerCity(city, z){
+  z = z || 12;
   const k = known.find(x => fold(x.city) === fold(city) && x.lat != null);
-  if (k) { map.setView([k.lat, k.lng], 12); return true; }
-  if (CITIES[city]) { map.setView(CITIES[city], 12); return true; }
+  if (k) { map.setView([k.lat, k.lng], z); return true; }
+  if (CITIES[city]) { map.setView(CITIES[city], z); return true; }
   fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(city))
-    .then(r => r.json()).then(a => { if (a && a[0]) { CITIES[city] = [+a[0].lat, +a[0].lon]; map.setView(CITIES[city], 12); } }).catch(()=>{});
+    .then(r => r.json()).then(a => { if (a && a[0]) { CITIES[city] = [+a[0].lat, +a[0].lon]; map.setView(CITIES[city], z); } }).catch(()=>{});
   return true;
 }
 function fitAll(){
@@ -515,7 +516,13 @@ $('gpsBtn').onclick = () => {
   navigator.geolocation.getCurrentPosition(p => { me = [p.coords.latitude, p.coords.longitude]; setPick(me[0], me[1], 'gps'); },
     () => { $('locMsg').textContent = '没拿到定位，请在地图上点一下 · Tap the map instead'; }, {enableHighAccuracy:false, timeout:12000, maximumAge:300000});
 };
-$('tapBtn').onclick = () => { picking = true; $('dlg').close(); $('pickmsg').style.display = 'block'; };
+// 在地图上点之前，先把地图跳到选好的城市，放大到街区，方便点自己的大概位置
+function goPickCity(city){
+  $('pickmsg').style.display = 'block';
+  $('map').scrollIntoView({behavior:'smooth', block:'center'});
+  setTimeout(() => { map.invalidateSize(); if (city) centerCity(city, 13); }, 300);
+}
+$('tapBtn').onclick = () => { picking = true; $('dlg').close(); goPickCity($('fCity').value); };
 let iPick = null, iPicking = false;
 map.on('click', e => {
   if (iPicking) { iPicking = false; $('pickmsg').style.display = 'none'; iPick = [e.latlng.lat, e.latlng.lng];
@@ -562,7 +569,7 @@ $('invBtn').onclick = () => {
   renderChips(); $('iErr').textContent = ''; $('dlgI').showModal();
 };
 $('iCancel').onclick = () => $('dlgI').close();
-$('iTapBtn').onclick = () => { iPicking = true; $('dlgI').close(); $('pickmsg').style.display = 'block'; };
+$('iTapBtn').onclick = () => { iPicking = true; $('dlgI').close(); goPickCity($('iCity').value); };
 $('formI').onsubmit = async ev => {
   ev.preventDefault();
   if ($('iDay').value < iso(addDays(new Date(), -1))) { $('iErr').textContent = '日期已经过了 · Date is in the past'; return; }
@@ -662,7 +669,7 @@ function renderPicker(){
 }
 async function remoteSearch(q, skip){
   const seq = ++pickSeq, seen = new Set(skip), rows = [], fuzzy = [];
-  const add = r => { const k = ckey(r.name); if (seen.has(k)) return; seen.add(k); (r.fuzzy ? fuzzy : rows).push(r); };
+  const add = r => { const k = ckey(r.name); if (r.lat != null && !CITIES[r.name]) CITIES[r.name] = [r.lat, r.lng]; if (seen.has(k)) return; seen.add(k); (r.fuzzy ? fuzzy : rows).push(r); };
   try {
     if (/[\u4e00-\u9fff]/.test(q)) {
       // 中文：先查常用城市的中文名，再用地图服务把中文换成英文名，最后都要在城市表里找到才算
