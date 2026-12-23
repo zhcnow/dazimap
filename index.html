@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>旅行搭子地图 · Travel Buddy Map</title>
+<meta name="description" content="在同一个城市、同一段日期，找附近一起玩的旅行搭子 · Find travel buddies in the same city on the same dates">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f1ea;color:#1a1c1e;font:16px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+header{background:#0e4b5a;color:#fff;padding:14px 16px 12px}
+header h1{margin:0;font-size:22px}
+header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:760px;margin:0 auto;padding:10px 12px 90px}
+.bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#fff;border:1px solid #e0dad0;border-radius:12px;padding:10px}
+.bar .full{grid-column:1/-1}
+label{display:block;font-size:13px;color:#585d61;margin-bottom:2px}
+input,select,textarea{width:100%;font:inherit;padding:8px 9px;border:1px solid #cfc8bc;border-radius:8px;background:#fff;color:inherit}
+textarea{resize:vertical;min-height:54px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;cursor:pointer}
+.pri{background:#e0763a;color:#fff;font-weight:700}
+.sec{background:#e6eef0;color:#0e4b5a;font-weight:600}
+.danger{background:#fbe5e1;color:#a33a26;font-weight:600}
+#map{height:52vh;min-height:300px;border-radius:12px;margin:10px 0;border:1px solid #e0dad0;z-index:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1}
+.count{font-size:14px;color:#585d61;margin:4px 2px}
+.card{background:#fff;border:1px solid #e0dad0;border-radius:12px;padding:10px 12px;margin:8px 0}
+.card h3{margin:0 0 2px;font-size:17px}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:99px;margin-right:4px;color:#fff}
+.g-m{background:#2f6fb5}.g-f{background:#d2507a}.g-x{background:#7b57b0}
+.meta{font-size:13px;color:#585d61}
+.contact{margin-top:4px;font-weight:600;word-break:break-all}
+.note{font-size:13px;color:#585d61;background:#fff8ec;border:1px solid #f0dcb7;border-radius:10px;padding:8px 10px;margin:10px 0}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:14px}
+.dlg h2{margin:0 0 8px;font-size:19px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid2 .full{grid-column:1/-1}
+.small{font-size:12px;color:#585d61}
+.mine{background:#eaf4ea;border-color:#b9d8b9}
+#pickmsg{display:none;position:fixed;left:50%;top:10px;transform:translateX(-50%);background:#0e4b5a;color:#fff;padding:8px 14px;border-radius:99px;z-index:1000;font-size:14px}
+.err{color:#a33a26;font-size:14px;min-height:1em}
+.hero{background:#0e4b5a;color:#fff;border-radius:12px;padding:10px 12px;margin:10px 0 0}
+.hero b{font-size:22px}
+.stats{font-size:12px;color:#585d61;margin:6px 2px 0}
+h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
+.inv{border-left:5px solid #e0763a}
+.joins{font-size:13px;color:#585d61;margin-top:4px}
+.full-tag{background:#999}
+.intro{background:#fff;border:1px solid #e0dad0;border-radius:12px;padding:12px 14px;margin:10px 0}
+.intro ol{margin:6px 0 0;padding-left:22px}
+.search{display:flex;gap:8px;margin:10px 0}
+.search input{flex:1;font-size:18px;padding:11px}
+.cityitem{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e0dad0;border-radius:12px;padding:11px 13px;margin:7px 0;cursor:pointer}
+.cityitem b{font-size:18px;color:#0e4b5a}
+.cityitem span{font-size:13px;color:#585d61;text-align:right}
+.cityhead{display:flex;align-items:center;gap:10px;margin:10px 0 0}
+.cityhead h2{margin:0;font-size:24px;color:#0e4b5a;flex:1}
+.cityhead button{flex:0 0 auto;padding:8px 12px}
+.bignum{display:none}
+#stats{display:none}
+.sbanner{background:linear-gradient(135deg,#e0763a,#f2a541);color:#fff;border-radius:14px;padding:12px 10px 10px;margin:10px 0 6px;box-shadow:0 4px 14px rgba(224,118,58,.35)}
+.sbanner .st{font-size:13px;font-weight:700;text-align:center;margin-bottom:6px;opacity:.95}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sgrid div{background:rgba(255,255,255,.18);border-radius:10px;padding:6px 2px;text-align:center}
+.sgrid b{display:block;font-size:30px;line-height:1.1;font-weight:800}
+.sgrid span{display:block;font-size:11px;line-height:1.25;opacity:.95}
+.sbanner .here{margin-top:8px;background:#fff;color:#0e4b5a;border-radius:10px;padding:7px 10px;text-align:center;font-size:15px;display:none}
+.sbanner .here b{font-size:26px;color:#e0763a}
+.modes{background:#fff;border:2px solid #0e4b5a;border-radius:14px;padding:8px;margin:8px 0}
+.mlabel{font-size:14px;font-weight:700;color:#0e4b5a;margin:0 2px 6px}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mgrid button{background:#eef3f4;color:#0e4b5a;font-weight:800;font-size:15px;padding:9px 4px;border:2px solid transparent;line-height:1.25}
+.mgrid button span{display:block;font-weight:400;font-size:11px;color:#585d61;margin-top:3px}
+.mgrid button.on{background:#e0763a;color:#fff;border-color:#b85a26}
+.mgrid button.on span{color:#fff}
+.caption{background:#0e4b5a;color:#fff;border-radius:10px;padding:8px 12px;margin:8px 0 0;font-size:15px}
+.caption b{color:#ffd29a}
+.hidden-note{background:#fff8ec;border:1px solid #f0dcb7;border-radius:10px;padding:7px 10px;margin:6px 0 0;font-size:14px}
+.hidden-note button{padding:5px 10px;margin-left:4px}
+.pushcta{background:#fff3e6;border:2px dashed #e0763a;color:#7a3a12;border-radius:12px;padding:9px 12px;margin:10px 0 0;font-size:14px;cursor:pointer}
+.pushcta b{color:#c2541b}
+.sharecta{background:#0e4b5a;color:#fff;border-radius:12px;padding:10px 12px;margin:0 0 8px;font-size:15px;line-height:1.45}
+.sharecta b{color:#ffd29a;font-size:17px}
+.dhead{position:sticky;top:-14px;background:#fff;z-index:2;display:flex;align-items:flex-start;gap:8px;margin:-14px -14px 8px;padding:12px 12px 8px 14px;border-bottom:1px solid #eee}
+.dhead h2{flex:1;margin:0!important;font-size:18px}
+.xbtn{flex:0 0 auto;width:40px;height:40px;padding:0;border-radius:50%;background:#eef0f1;color:#1a1c1e;font-size:20px;font-weight:700;line-height:40px}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1a1c1e;color:#fff;padding:10px 16px;border-radius:99px;font-size:15px;z-index:2000;display:none;max-width:90vw;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
+.chip{background:#eef3f4;color:#0e4b5a;border:2px solid #cfdde0;border-radius:99px;padding:6px 12px;font-size:15px;font-weight:600}
+.chip small{font-weight:400;color:#585d61;margin-left:3px}
+.chip.on{background:#0e4b5a;color:#fff;border-color:#0e4b5a}.chip.on small{color:#cfe}
+.hintbig{background:#fff3b0;border:2px solid #e0b100;color:#5a4300!important;font-size:17px!important;font-weight:700;border-radius:10px;padding:10px!important}
+.fb{background:#fff;border:1px solid #e0dad0;border-radius:12px;padding:12px 14px;margin:12px 0}
+.fb textarea{min-height:70px}
+.entry{margin:8px 0 2px}
+.etitle{font-size:15px;font-weight:800;color:#0e4b5a;margin:0 2px 6px}
+.egrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ebtn{font-size:20px;font-weight:800;padding:12px 6px;line-height:1.25;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.ebtn span{display:block;font-size:12px;font-weight:400;margin-top:4px;opacity:.95}
+.ebtn.find{background:#0e4b5a;color:#fff}
+.ebtn.add{background:#e0763a;color:#fff}
+.flash{animation:flash 1.2s ease 1}
+@keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 5px #f2a541}}
+#fbFab{position:fixed;right:12px;bottom:16px;z-index:900;background:#0e4b5a;color:#fff;font-weight:800;font-size:15px;border-radius:99px;padding:11px 16px;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+.picker{cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%230e4b5a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:34px;font-weight:600;color:#0e4b5a}
+.copt{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid #e0dad0;border-radius:10px;padding:10px 12px;margin:5px 0;text-align:left;font-size:16px;color:#1a1c1e}
+.copt b{color:#0e4b5a}.copt .n{font-size:13px;color:#e0763a;font-weight:800;white-space:nowrap;margin-left:8px}
+.copt .z{font-size:13px;color:#585d61}
+.csec{font-size:13px;font-weight:800;color:#585d61;margin:10px 2px 2px}
+.city-tag{display:inline-block;background:#0e4b5a;color:#fff;font-size:12px;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:2px}
+@media (max-width:380px){.sgrid b{font-size:24px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>旅行搭子地图 · Travel Buddy Map</h1>
+  <p>一个人旅行？去哪个城市都能找搭子 · Traveling solo? Find buddies in any city · <a href="#fb" style="color:#ffd29a;font-weight:700">💬 提建议</a></p>
+</header>
+<main>
+<div class="sbanner" id="sbanner">
+  <div class="st">已经有这么多旅行者在用 · Travelers using this map</div>
+  <div class="sgrid">
+    <div><b id="sVis">–</b><span>人打开过<br>visitors</span></div>
+    <div><b id="sShare">–</b><span>人分享过信息<br>shared</span></div>
+    <div><b id="sCity">–</b><span>个城市有人<br>cities</span></div>
+    <div><b id="sInv">–</b><span>个活动邀请<br>invites</span></div>
+  </div>
+  <div class="here" id="sHere"></div>
+</div>
+<div class="entry">
+  <div class="etitle">你来这里想做什么？ · What would you like to do?</div>
+  <div class="egrid">
+    <button type="button" class="ebtn find" id="eFind">🔍 找搭子<span>看看谁也去同一个城市<br>Find buddies</span></button>
+    <button type="button" class="ebtn add" id="eAdd">➕ 我也上地图<span>填城市和日期，让别人找到你<br>Add myself</span></button>
+  </div>
+</div>
+<div class="modes" id="modes">
+  <div class="mlabel">🔍 找搭子：你想看谁？选一种 · Find buddies: pick a view</div>
+  <div class="mgrid">
+    <button type="button" data-m="all">👥 所有人<span>所有城市、所有日期<br>Everyone</span></button>
+    <button type="button" data-m="filter">🔍 自己筛选<span>按城市和/或日期<br>Filter</span></button>
+    <button type="button" data-m="overlap">📅 和我同期<span>同城市、日期重叠<br>Same dates as me</span></button>
+  </div>
+</div>
+<div class="bar" id="pFilter" style="display:none">
+  <div class="full small">城市和日期都可以不填，不填就是不限 · Leave blank for any</div>
+  <div class="full"><label>城市 City（不选就是所有城市 · optional）</label><input id="ffCity" class="picker" readonly placeholder="所有城市 · All cities"></div>
+  <div><label>从 From</label><input type="date" id="ffFrom"></div>
+  <div><label>到 To</label><input type="date" id="ffTo"></div>
+  <div class="full"><button type="button" class="pri" id="ffGo" style="width:100%">查找 · Search</button></div>
+</div>
+<div class="bar" id="pOverlap" style="display:none">
+  <div class="full small">填你自己的行程，只显示同一城市、和你日期有重叠的人 · Your own trip; shows people whose dates overlap yours</div>
+  <div class="full"><label>我去的城市 My city</label><input id="ovCity" class="picker" readonly placeholder="点这里选城市 · Pick a city"></div>
+  <div><label>我到达 I arrive</label><input type="date" id="ovFrom"></div>
+  <div><label>我离开 I leave</label><input type="date" id="ovTo"></div>
+  <div class="full"><button type="button" class="pri" id="ovGo" style="width:100%">查找和我同期的人 · Search</button></div>
+</div>
+<datalist id="cityList"></datalist>
+<div class="caption" id="caption">加载中 · Loading…</div>
+<div class="hidden-note" id="hiddenNote" style="display:none"></div>
+<div id="map"></div>
+<div class="row">
+  <button class="pri" id="addBtn">＋ 我也上地图 · Add me</button>
+  <button class="pri" id="invBtn" style="background:#0e4b5a">＋ 发起邀请 · Invite</button>
+  <button class="sec" id="shareBtn" style="flex:0 0 auto">分享 · Share</button>
+</div>
+<div class="pushcta" id="pushCta">📣 <b>上了地图，记得转发！</b>点这里生成一张带二维码的小图，发到群里、朋友圈、小红书，同路的人扫码就能找到你<br><span class="small" style="color:inherit;opacity:.9">On the map? Tap to make a share image with a QR code and post it, so people on the same trip find you</span></div>
+<div class="stats" id="stats"></div>
+<h2 class="sec">活动邀请 · Invites</h2>
+<div id="invList"></div>
+<h2 class="sec">旅行者 · Travelers</h2>
+<div class="count" id="count"></div>
+<div id="list"></div>
+<div id="citiesWrap">
+  <h2 class="sec">有人的城市 · Cities with travelers</h2>
+  <div class="small" style="margin:0 2px 4px">点一个城市，只看那个城市 · Tap a city to see only that city</div>
+  <div id="cityItems"><div class="count">加载中 · Loading…</div></div>
+</div>
+<div class="intro">
+  <b>怎么用 · How it works</b>
+  <ol>
+    <li>点“我也上地图”，填你去的城市、日期和想做的事 · Add your city, dates and what you'd like to do</li>
+    <li>用上面三个按钮选看所有人、自己筛选，或只看和你同期的人 · Pick a view above</li>
+    <li>看到合适的人就直接联系，或发起、报名一起玩的邀请 · Contact people directly, or start or join an outing</li>
+  </ol>
+</div>
+<div class="fb" id="fb">
+  <b>💬 建议反馈 · Suggestions</b>
+  <div class="small" style="margin:2px 0 6px">哪里不好用、想要什么功能，都可以写，我们会看并改进 · Tell us what to improve</div>
+  <textarea id="fbMsg" maxlength="1000" placeholder="你的建议 · Your suggestion"></textarea>
+  <input id="fbContact" maxlength="120" placeholder="联系方式（可不填，只有我们能看到）· Contact (optional, private)" style="margin-top:6px">
+  <div class="err" id="fbErr"></div>
+  <button type="button" class="pri" id="fbSend" style="width:100%">提交建议 · Send</button>
+</div>
+  <div class="note">
+    <b>隐私 · Privacy：</b>位置只显示大约 500 米的范围，不是你的精确位置；信息在你离开这个城市的第二天自动删除，你也可以随时自己删。只公开你愿意公开的内容。<br>
+    Your spot is rounded to about 500 m, never your exact location. Your entry disappears the day after you leave the city, and you can remove it any time.<br>
+    <b>安全 · Safety：</b>第一次见面约在人多的公共场所，告诉朋友你去哪，不要转账或借钱。Meet in busy public places, tell a friend where you're going, never send money.
+  </div>
+</main>
+
+<dialog id="dlg"><form class="dlg" id="form" method="dialog">
+  <h2>上地图 · Add me</h2>
+  <div class="grid2">
+    <div class="full"><label>城市 City</label><input id="fCity" class="picker" readonly placeholder="点这里选城市 · Pick a city"></div>
+    <div><label>到达 Arrive</label><input type="date" id="fFrom" required></div>
+    <div><label>离开 Leave</label><input type="date" id="fTo" required></div>
+    <div><label>昵称 Nickname</label><input id="fNick" required maxlength="20"></div>
+    <div><label>年龄 Age（可不填 optional）</label><input id="fAge" type="number" min="16" max="99" inputmode="numeric"></div>
+    <div class="full"><label>性别 Gender</label>
+      <select id="fGender" required><option value="">请选择 · Choose</option><option value="m">男 · Male</option><option value="f">女 · Female</option><option value="x">不说 · Prefer not to say</option></select></div>
+    <div class="full"><label>爱好 Interests</label><input id="fHob" maxlength="80" placeholder="徒步、拍照、美食、咖啡… hiking, photos, food…"></div>
+    <div class="full"><label>想找人做什么 What I'd like to do</label><textarea id="fWant" maxlength="120" placeholder="明天上午想去爬山或逛博物馆，找人一起拼车 · Hike or a museum tomorrow morning, share a ride?"></textarea></div>
+    <div class="full"><label>联系方式 Contact（会公开显示 shown to everyone）</label><input id="fContact" required maxlength="60" placeholder="WhatsApp +…  /  微信 WeChat ID  /  Instagram @…"></div>
+    <div class="full"><label>大概位置 Rough location</label>
+      <div class="row"><button type="button" class="sec" id="gpsBtn">用我现在的位置 · Use my location</button><button type="button" class="sec" id="tapBtn">在地图上点一下 · Tap the map</button></div>
+      <div class="small" id="locMsg">还没选位置 · No location yet</div></div>
+  </div>
+  <p class="small">提交即表示你同意把以上信息公开给打开这个网页的人。Submitting shows this info to anyone who opens this page.</p>
+  <div class="err" id="fErr"></div>
+  <div class="row"><button type="button" class="sec" id="cancelBtn">取消 · Cancel</button><button type="submit" class="pri" id="saveBtn">发布 · Post</button></div>
+</form></dialog>
+<dialog id="dlgI"><form class="dlg" id="formI" method="dialog">
+  <h2>发起邀请 · Start an invite</h2>
+  <div class="grid2">
+    <div class="full"><label>做什么 What</label><input id="iTitle" required maxlength="60" placeholder="一起半日游老城 · Half-day old town walk"></div>
+    <div><label>日期 Date</label><input type="date" id="iDay" required></div>
+    <div><label>时间 Time</label><input id="iTime" maxlength="20" placeholder="上午 9:30 · 9:30 am"></div>
+    <div class="full"><label>城市 City</label><input id="iCity" class="picker" readonly placeholder="点这里选城市 · Pick a city"></div>
+    <div class="full"><label>集合地点 Meeting place（选公共场所 public place）</label><input id="iPlace" maxlength="80" placeholder="主广场 · Main square"></div>
+    <div class="full"><label>说明 Details（可不填 optional）</label><textarea id="iDetail" maxlength="200" placeholder="AA 拼车，走路为主 · Split the taxi, mostly walking"></textarea></div>
+    <div><label>总人数上限 Max people（含你 incl. you）</label><input id="iMax" type="number" min="2" max="50" inputmode="numeric" placeholder="4"></div>
+    <div><label>你的昵称 Your nickname</label><input id="iNick" required maxlength="20"></div>
+    <div class="full"><label>联系方式 Contact（会公开显示 shown to everyone）</label><input id="iContact" required maxlength="60" placeholder="WhatsApp +… / 微信 WeChat"></div>
+    <div class="full"><button type="button" class="sec" id="iTapBtn">在地图上标集合点（可选）· Pin on map (optional)</button>
+      <div class="small" id="iLocMsg"></div></div>
+  </div>
+  <div class="err" id="iErr"></div>
+  <div class="row"><button type="button" class="sec" id="iCancel">取消 · Cancel</button><button type="submit" class="pri" id="iSave">发布邀请 · Post</button></div>
+</form></dialog>
+<dialog id="dlgJ"><form class="dlg" id="formJ" method="dialog">
+  <h2>报名 · Join</h2>
+  <div class="small" id="jWhat"></div>
+  <div class="grid2" style="margin-top:8px">
+    <div><label>你的昵称 Nickname</label><input id="jNick" required maxlength="20"></div>
+    <div><label>联系方式 Contact（可不填 optional，会公开 shown）</label><input id="jContact" maxlength="60"></div>
+  </div>
+  <p class="small">报名后记得用发起人留的联系方式打个招呼。After joining, message the host on their contact.</p>
+  <div class="err" id="jErr"></div>
+  <div class="row"><button type="button" class="sec" id="jCancel">取消 · Cancel</button><button type="submit" class="pri" id="jSave">报名 · Join</button></div>
+</form></dialog>
+<dialog id="dlgS"><div class="dlg">
+  <div class="dhead"><h2 id="sTitle">分享图 · Share image</h2><button type="button" class="xbtn" id="sX" aria-label="关闭 Close">✕</button></div>
+  <div class="sharecta"><b>转发这张图，让同路的人找到你！</b><br>发到旅行群、朋友圈、小红书、WhatsApp，人越多越容易找到搭子。别人扫码就能看到这个城市的所有人<br><span style="font-size:12px;opacity:.85">Forward this image to travel groups and social media. More people = more buddies. Scanning it opens this city's map</span></div>
+  <label style="display:flex;align-items:center;gap:6px;font-size:14px;color:#1a1c1e;margin:4px 0 8px"><input type="checkbox" id="sNick" style="width:auto"> 图上加我的昵称和爱好 · Add my nickname and interests</label>
+  <img id="sImg" alt="分享图 · Share image" style="width:100%;border-radius:10px;border:1px solid #e0dad0;display:block">
+  <div class="small" id="sHint" style="text-align:center;margin:4px 0 8px">手机上长按图片，选“存储到照片”就进相册 · Long-press the image → Save to Photos</div>
+  <button type="button" class="pri" id="sShare" style="width:100%;font-size:19px;padding:13px">📣 转发这张图 · Share now</button>
+  <div class="row" style="margin-top:8px"><button type="button" class="sec" id="sSave">保存到相册 · Save to Photos</button></div>
+  <div class="row" style="margin-top:8px"><button type="button" class="sec" id="sClose">以后再说 · Later</button></div>
+  <div class="small" style="text-align:center;margin-top:6px">以后也能在你自己的信息卡上点“生成分享图” · You can make it again from your own card</div>
+</div></dialog>
+<button type="button" id="fbFab">💬 提建议</button>
+<dialog id="dlgC"><div class="dlg">
+  <div class="dhead"><h2 id="cTitle">选择城市 · Pick a city</h2><button type="button" class="xbtn" id="cX" aria-label="关闭 Close">✕</button></div>
+  <input id="cQ" placeholder="输入城市名，中文或英文 · Type a city" autocomplete="off" enterkeyhint="search" style="font-size:17px">
+  <div id="cList" style="margin-top:8px"></div>
+</div></dialog>
+<div id="toast"></div>
+<div id="pickmsg">点地图选一个大概位置 · Tap the map</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="qrcode.js"></script>
+<script>
+const SB = 'https://yfiglrmgxttthuaslqeq.supabase.co';
+const KEY = 'sb_publishable_qnM7YAKUokN5qXQxg4RVPg_Ba5YQwnk';
+const CITIES = {}; // 城市中心点缓存
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fold = s => String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const ALIAS = {'Bogotá':['波哥大','bogota'], 'Iguazú':['伊瓜苏','伊瓜苏瀑布','iguazu','iguacu','fozdoiguacu','fozdoiguazu','puertoiguazu','cataratasdeliguazu'],
+  'Buenos Aires':['布宜诺斯艾利斯','布宜诺斯','buenosaires','bsas','caba'], 'Manaus':['玛瑙斯','manaos'], 'Rio de Janeiro':['里约','里约热内卢','rio'],
+  'São Paulo':['圣保罗','saopaulo'], 'Lima':['利马'], 'Cusco':['库斯科','cuzco'], 'Mexico City':['墨西哥城','cdmx','ciudaddemexico','mexicocity'],
+  'Medellín':['麦德林','medellin'], 'Cartagena':['卡塔赫纳'], 'Montevideo':['蒙得维的亚'], 'Colonia del Sacramento':['科洛尼亚','colonia']};
+const ckey = s => fold(s).replace(/[^a-z0-9\u4e00-\u9fff]/g,'');
+function canonCity(s){ const f = ckey(s); for (const [c, al] of Object.entries(ALIAS)) if (ckey(c) === f || al.includes(f)) return c;
+  for (const c of known) if (fold(c.city).replace(/[^a-z0-9\u4e00-\u9fff]/g,'') === f) return c.city; return String(s||'').trim().replace(/\s+/g,' '); }
+const iso = d => { const z = new Date(d.getTime() - d.getTimezoneOffset()*60000); return z.toISOString().slice(0,10); };
+const addDays = (d,n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const GN = {m:'男 M', f:'女 F', x:'—'};
+const GC = {m:'#2f6fb5', f:'#d2507a', x:'#7b57b0'};
+
+async function rpc(fn, body){
+  const r = await fetch(SB + '/rest/v1/rpc/' + fn, {method:'POST', headers:{apikey:KEY,'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch(e) {}
+  if (!r.ok) throw new Error((j && (j.message || j.hint)) || t || ('HTTP ' + r.status));
+  return j;
+}
+const CID = localStorage.getItem('bd_cid') || (() => { const c = Math.random().toString(36).slice(2, 12); localStorage.setItem('bd_cid', c); return c; })();
+const store = k => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(e) { return []; } };
+const myInv = () => store('bd_inv'), myJoins = () => store('bd_joins');
+const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2,'0')).join('');
+function countUp(el, n){ n = +n || 0; const from = parseInt(el.textContent) || 0; if (from === n) { el.textContent = n; return; }
+  const t0 = performance.now(), d = 700; const step = t => { const k = Math.min(1, (t - t0) / d); el.textContent = Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+function loadStats(){ rpc('bd_stats', {}).then(j => { if (!j) return;
+  const t = `已有 ${j.visitors} 人打开过这个网站（24 小时内 ${j.visitors_today} 人）· ${j.sharers} 人分享过自己的信息 · ${j.visitors} visitors, ${j.sharers} shared`;
+  $('stats').textContent = t;
+  countUp($('sVis'), j.visitors); countUp($('sShare'), j.sharers); countUp($('sCity'), j.cities || 0); countUp($('sInv'), j.invites);
+}).catch(()=>{}); }
+rpc('bd_hit', {p_cid: CID}).catch(()=>{}).finally(loadStats);
+const mine = () => { try { return JSON.parse(localStorage.getItem('bd_mine') || '[]'); } catch(e) { return []; } };
+const setMine = a => localStorage.setItem('bd_mine', JSON.stringify(a));
+
+// ---------- 三种看法 ----------
+// all = 所有人（所有城市、所有日期）；filter = 自己按城市和/或日期筛选；overlap = 和我同城市、日期重叠
+let known = [];   // 现在有人的城市 [{city, people, invites, first_day, last_day, lat, lng}]
+let mode = 'all', total = 0, totalInv = 0, invites = [];
+const qs = new URLSearchParams(location.search);
+const MODE_ZH = {all:'所有人（所有城市、所有日期）', filter:'自己筛选', overlap:'和我同期'};
+const MODE_EN = {all:'Everyone', filter:'Filtered', overlap:'Same dates as me'};
+
+function loadCities(){
+  return rpc('bd_cities', {}).then(rows => {
+    known = rows || [];
+    $('cityList').innerHTML = known.map(c => `<option value="${esc(c.city)}">`).join('');
+    renderChips();
+    $('cityItems').innerHTML = known.length ? known.map((c, i) => `<div class="cityitem" data-i="${i}"><b>${esc(c.city)}</b><span>${c.people} 人 · ${c.invites} 个邀请<br>${c.first_day ? zhD(c.first_day, c.last_day) : ''}</span></div>`).join('')
+      : '<div class="count">还没有人，第一个上地图吧 · No one yet, be the first</div>';
+    document.querySelectorAll('.cityitem').forEach(el => el.onclick = () => { $('ffCity').value = known[+el.dataset.i].city; $('ffFrom').value = ''; $('ffTo').value = ''; setMode('filter', true); window.scrollTo({top:0, behavior:'smooth'}); });
+  }).catch(e => { $('cityItems').innerHTML = '<div class="count">没连上，稍后再试 · Could not load</div>'; });
+}
+function params(){
+  if (mode === 'filter') { const c = $('ffCity').value.trim(); return {p_city: c ? canonCity(c) : null, p_from: $('ffFrom').value || null, p_to: $('ffTo').value || null}; }
+  if (mode === 'overlap') return {p_city: canonCity($('ovCity').value), p_from: $('ovFrom').value || null, p_to: $('ovTo').value || null};
+  return {p_city: null, p_from: null, p_to: null};
+}
+const curCityOf = () => params().p_city || '';
+function setMode(m, run){
+  mode = m;
+  document.querySelectorAll('.mgrid button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('pFilter').style.display = m === 'filter' ? 'grid' : 'none';
+  $('pOverlap').style.display = m === 'overlap' ? 'grid' : 'none';
+  $('citiesWrap').style.display = m === 'all' ? 'block' : 'none';
+  const q = new URLSearchParams(); q.set('view', m);
+  const P = params(); if (m !== 'all') { if (P.p_city) q.set('city', P.p_city); if (P.p_from) q.set('from', P.p_from); if (P.p_to) q.set('to', P.p_to); }
+  history.replaceState({}, '', location.pathname + (m === 'all' ? '' : '?' + q.toString()));
+  if (m === 'overlap' && !$('ovCity').value) { const last = localStorage.getItem('bd_city'); if (last) $('ovCity').value = last; }
+  renderChips();
+  if (run) load();
+}
+document.querySelectorAll('.mgrid button').forEach(b => b.onclick = () => setMode(b.dataset.m, true));
+$('ffGo').onclick = () => { renderChips(); setMode('filter', true); };
+$('ovGo').onclick = () => setMode('overlap', true);
+$('ffFrom').onchange = $('ffTo').onchange = () => { if ($('ffFrom').value && $('ffTo').value && $('ffTo').value < $('ffFrom').value) $('ffTo').value = $('ffFrom').value; setMode('filter', true); };
+$('ovFrom').onchange = $('ovTo').onchange = () => { if ($('ovFrom').value && $('ovTo').value && $('ovTo').value < $('ovFrom').value) $('ovTo').value = $('ovFrom').value; };
+
+// ---------- 地图 ----------
+const map = L.map('map', {zoomControl:true}).setView([0, -60], 2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:18, attribution:'&copy; OpenStreetMap'}).addTo(map);
+const layer = L.layerGroup().addTo(map);
+let me = null, meMarker = null, people = [];
+function centerCity(city){
+  const k = known.find(x => fold(x.city) === fold(city) && x.lat != null);
+  if (k) { map.setView([k.lat, k.lng], 12); return true; }
+  if (CITIES[city]) { map.setView(CITIES[city], 12); return true; }
+  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(city))
+    .then(r => r.json()).then(a => { if (a && a[0]) { CITIES[city] = [+a[0].lat, +a[0].lon]; map.setView(CITIES[city], 12); } }).catch(()=>{});
+  return true;
+}
+function fitAll(){
+  const pts = people.map(p => [p.lat, p.lng]).concat(invites.filter(v => v.lat != null).map(v => [v.lat, v.lng]));
+  if (!pts.length) { map.setView([0, -60], 2); return; }
+  if (pts.length === 1) { map.setView(pts[0], 11); return; }
+  map.fitBounds(L.latLngBounds(pts).pad(0.3), {maxZoom: 12});
+}
+
+// 同一个 500 米格子里的人稍微错开，免得叠在一起
+function spread(p){ let h = 0; for (const ch of p.id) h = (h*31 + ch.charCodeAt(0)) >>> 0; const a = (h % 360) * Math.PI/180, r = 0.0006 + (h % 7) * 0.00025; return [p.lat + r*Math.sin(a), p.lng + r*Math.cos(a)]; }
+const km = (a,b) => { const R=6371, dLa=(b[0]-a[0])*Math.PI/180, dLo=(b[1]-a[1])*Math.PI/180; const x=Math.sin(dLa/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(x)); };
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const md = s => [+s.slice(5,7), +s.slice(8,10)];
+function zhD(a, b){ const [m1,d1] = md(a), [m2,d2] = md(b); return m1 === m2 ? `${m1}月${d1}–${d2}日` : `${m1}月${d1}日–${m2}月${d2}日`; }
+function enD(a, b){ const [m1,d1] = md(a), [m2,d2] = md(b); return m1 === m2 ? `${MON[m1-1]} ${d1}–${d2}` : `${MON[m1-1]} ${d1}–${MON[m2-1]} ${d2}`; }
+const fmtD = s => s.slice(5).replace('-', '/');
+const zhRange = (f, t) => (f ? fmtD(f) : '…') + '–' + (t ? fmtD(t) : '…');
+
+function contactHTML(c){
+  const t = esc(c); const d = String(c).replace(/[^\d+]/g,'');
+  if (/^\+?\d{8,15}$/.test(d) && /^[\s\d+()\-]+$/.test(String(c).replace(/^(whatsapp|wa|电话|tel)[:：\s]*/i,'')))
+    return `${t} · <a href="https://wa.me/${d.replace('+','')}" target="_blank" rel="noopener">WhatsApp</a>`;
+  return t;
+}
+function cardHTML(p, isMine){
+  const dist = me ? ` · 离你约 ${km(me,[p.lat,p.lng]).toFixed(1)} km` : '';
+  return `<h3>${esc(p.nick)} <span class="tag g-${p.gender}">${GN[p.gender]}</span>${p.age ? `<span class="meta">${p.age} 岁</span>` : ''}</h3>
+    <div class="meta"><b style="color:#0e4b5a">${zhD(p.date_from, p.date_to)} 在 ${esc(p.city)}</b> · ${esc(p.city)} ${enD(p.date_from, p.date_to)}${dist}</div>
+    ${p.hobbies ? `<div>爱好 · ${esc(p.hobbies)}</div>` : ''}
+    ${p.want ? `<div>想做 · ${esc(p.want)}</div>` : ''}
+    <div class="contact">${contactHTML(p.contact)}</div>
+    ${isMine ? `<div class="row" style="margin-top:6px"><button class="pri" onclick="shareMine('${p.id}')">📣 生成分享图 · Share image</button><button class="danger" onclick="removeMine('${p.id}')">删除我的信息 · Remove me</button></div>` : ''}`;
+}
+function invHTML(v){
+  const host = myInv().find(x => x.id === v.id);
+  const mj = myJoins().find(x => x.invite === v.id && v.joins.some(j => j.id === x.id));
+  const n = 1 + v.joins.length, full = v.max_people && n >= v.max_people;
+  const btn = host ? `<button class="danger" onclick="delInvite('${v.id}')">取消这个邀请 · Cancel invite</button>`
+    : mj ? `<button class="danger" onclick="leave('${mj.id}')">退出 · Leave</button>`
+    : full ? `<span class="tag full-tag">已满 · Full</span>` : `<button class="pri" onclick="openJoin('${v.id}')">报名 · Join</button>`;
+  return `<h3>${esc(v.title)}<span class="city-tag">${esc(v.city)}</span></h3>
+    <div class="meta"><b style="color:#0e4b5a">${md(v.day)[0]}月${md(v.day)[1]}日</b>${v.at_time ? ' ' + esc(v.at_time) : ''}${v.place ? ' · ' + esc(v.place) : ''}</div>
+    ${v.detail ? `<div>${esc(v.detail)}</div>` : ''}
+    <div>发起人 Host · ${esc(v.nick)}</div>
+    <div class="contact">${contactHTML(v.contact)}</div>
+    <div class="joins">已报名 ${n}${v.max_people ? ' / ' + v.max_people : ''} 人（含发起人）· ${n} going${v.joins.length ? '：' + v.joins.map(j => esc(j.nick) + (j.contact ? '（' + esc(j.contact) + '）' : '')).join('、') : ''}</div>
+    <div style="margin-top:6px">${btn}</div>`;
+}
+function describe(){
+  const P = params();
+  if (mode === 'all') return {zh: '所有人（所有城市、所有日期）', en: 'Everyone, all cities and dates'};
+  if (mode === 'overlap') return {zh: `和我同期：${esc(P.p_city)} ${zhRange(P.p_from, P.p_to)}`, en: `Same dates as me: ${esc(P.p_city)} ${zhRange(P.p_from, P.p_to)}`};
+  const c = P.p_city ? esc(P.p_city) : '所有城市', ce = P.p_city ? esc(P.p_city) : 'any city';
+  const d = (P.p_from || P.p_to) ? zhRange(P.p_from, P.p_to) : '所有日期', de = (P.p_from || P.p_to) ? zhRange(P.p_from, P.p_to) : 'any date';
+  return {zh: `自己筛选：${c} · ${d}`, en: `Filter: ${ce} · ${de}`};
+}
+function render(){
+  layer.clearLayers();
+  const D = describe();
+  $('caption').innerHTML = `当前看法 · ${D.zh}：<b>${people.length}</b> 人，<b>${invites.length}</b> 个邀请<br><span style="font-size:12px;opacity:.85">Now showing · ${D.en}: ${people.length} people, ${invites.length} invites</span>`;
+  const hidden = Math.max(0, total - people.length);
+  if (mode !== 'all' && hidden > 0) {
+    $('hiddenNote').style.display = 'block';
+    $('hiddenNote').innerHTML = `还有 <b>${hidden}</b> 人因为城市或日期不符，没有显示 · ${hidden} more hidden by this view <button class="sec" id="showAllBtn">看所有人 · Show everyone</button>`;
+    $('showAllBtn').onclick = () => setMode('all', true);
+  } else $('hiddenNote').style.display = 'none';
+  $('sHere').style.display = mode === 'all' ? 'none' : 'block';
+  $('sHere').innerHTML = `${D.zh}：<b>${people.length}</b> 人 · <b>${invites.length}</b> 个邀请`;
+  invites.forEach(v => { if (v.lat == null) return;
+    L.marker([v.lat, v.lng], {icon: L.divIcon({className:'', html:'<div style="background:#e0763a;color:#fff;border:2px solid #fff;border-radius:8px;padding:1px 5px;font-size:13px;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.4)">★</div>', iconSize:[24,22]})})
+      .bindPopup(`<div style="min-width:200px">${invHTML(v)}</div>`, {maxWidth:270}).addTo(layer); });
+  $('invList').innerHTML = invites.length ? invites.map(v => `<div class="card inv">${invHTML(v)}</div>`).join('') : `<div class="count">${mode === 'all' ? '' : '这个看法下'}还没有邀请，发起一个吧 · No invites yet, start one</div>`;
+  const myIds = new Set(mine().map(m => m.id));
+  const arr = people.slice();
+  arr.sort((a,b) => a.date_from.localeCompare(b.date_from) || (me ? km(me,[a.lat,a.lng]) - km(me,[b.lat,b.lng]) : 0));
+  arr.forEach(p => {
+    const isMine = myIds.has(p.id);
+    L.circleMarker(spread(p), {radius: isMine ? 11 : 9, color:'#fff', weight:2, fillColor: GC[p.gender], fillOpacity:.9})
+      .bindPopup(`<div style="min-width:190px">${cardHTML(p, isMine)}</div>`, {maxWidth:260}).addTo(layer);
+  });
+  $('count').textContent = people.length ? `${people.length} 人，按到达日期排 · ${people.length} people, by arrival date` : `这个看法下还没有人，第一个上地图吧 · No one here yet, be the first`;
+  $('list').innerHTML = arr.map(p => `<div class="card ${myIds.has(p.id) ? 'mine' : ''}">${cardHTML(p, myIds.has(p.id))}</div>`).join('');
+}
+async function load(){
+  if (mode === 'overlap') {
+    const P = params();
+    if (!P.p_city || !P.p_from || !P.p_to) {
+      layer.clearLayers(); people = []; invites = [];
+      $('caption').innerHTML = '当前看法 · 和我同期：请先填你去的城市、到达和离开日期，再点“查找” · Enter your city and dates, then Search';
+      $('hiddenNote').style.display = 'none'; $('sHere').style.display = 'none';
+      $('invList').innerHTML = ''; $('list').innerHTML = ''; $('count').textContent = ''; return;
+    }
+  }
+  $('count').textContent = '加载中 · Loading…';
+  try {
+    const a = params();
+    const [pp, iv, all] = await Promise.all([rpc('bd_list_any', a), rpc('bd_invites_any', a), mode === 'all' ? Promise.resolve(null) : rpc('bd_list_any', {p_city:null, p_from:null, p_to:null})]);
+    people = pp || []; invites = iv || []; total = all ? all.length : people.length;
+    if (a.p_city) localStorage.setItem('bd_city', a.p_city);
+    document.title = (a.p_city ? a.p_city + ' · ' : '') + '旅行搭子地图 · Travel Buddy Map';
+    render(); loadStats(); loadCities();
+    setTimeout(() => { map.invalidateSize(); if (a.p_city) centerCity(a.p_city); else fitAll(); }, 30);
+  }
+  catch(e){ $('count').textContent = '没连上，稍后再试 · Could not load: ' + e.message; }
+}
+// 打开时的看法：默认所有人；链接 ?city=X 打开“自己筛选”只看这个城市（旧链接带的日期不自动用）
+(function initView(){
+  const v = qs.get('view'), c = qs.get('city');
+  if (v === 'overlap') { $('ovCity').value = c || ''; $('ovFrom').value = qs.get('from') || ''; $('ovTo').value = qs.get('to') || ''; mode = 'overlap'; }
+  else if (v === 'filter' || c) { $('ffCity').value = c ? String(c).trim() : ''; if (v === 'filter') { $('ffFrom').value = qs.get('from') || ''; $('ffTo').value = qs.get('to') || ''; } mode = 'filter'; }
+})();
+loadCities().finally(() => {
+  if ($('ffCity').value) $('ffCity').value = canonCity($('ffCity').value);
+  if ($('ovCity').value) $('ovCity').value = canonCity($('ovCity').value);
+  setMode(mode, true);
+});
+setInterval(() => { if (!document.hidden && !document.querySelector('dialog[open]')) load(); }, 60000);
+
+// 看地图时可选显示我自己大概在哪（只在本机，不上传）
+if (navigator.geolocation && navigator.permissions) navigator.permissions.query({name:'geolocation'}).then(s => { if (s.state === 'granted') navigator.geolocation.getCurrentPosition(p => { me = [p.coords.latitude, p.coords.longitude]; render(); }); }).catch(()=>{});
+
+// ---------- 上地图 ----------
+let pick = null, picking = false;
+function setPick(lat, lng, how){
+  // 浏览器里先随机挪动 200 米以内，服务器再取整到约 500 米
+  const j = () => (Math.random() - .5) * 0.004;
+  pick = [lat + j(), lng + j()];
+  $('locMsg').textContent = (how === 'gps' ? '已用你的位置（只取大概范围）' : '已选地图上的点（只取大概范围）') + ' · Rough location set';
+}
+$('addBtn').onclick = () => {
+  $('fCity').value = curCityOf();
+  const P = params(), d0 = P.p_from || iso(new Date()); // 筛选过日期就用筛选的日期，没有就用今天起 3 天
+  $('fFrom').value = d0; $('fTo').value = P.p_to && P.p_to >= d0 ? P.p_to : (P.p_from ? iso(addDays(new Date(P.p_from + 'T12:00'), 3)) : iso(addDays(new Date(), 3)));
+  const last = JSON.parse(localStorage.getItem('bd_last') || '{}');
+  ['fNick','fAge','fGender','fHob','fContact'].forEach(k => { if (last[k] && !$(k).value) $(k).value = last[k]; });
+  renderChips(); $('fErr').textContent = ''; $('dlg').showModal();
+};
+$('cancelBtn').onclick = () => $('dlg').close();
+$('gpsBtn').onclick = () => {
+  if (!navigator.geolocation) { $('locMsg').textContent = '这台手机不能定位，请在地图上点 · Tap the map instead'; return; }
+  $('locMsg').textContent = '定位中 · Locating…';
+  navigator.geolocation.getCurrentPosition(p => { me = [p.coords.latitude, p.coords.longitude]; setPick(me[0], me[1], 'gps'); },
+    () => { $('locMsg').textContent = '没拿到定位，请在地图上点一下 · Tap the map instead'; }, {enableHighAccuracy:false, timeout:12000, maximumAge:300000});
+};
+$('tapBtn').onclick = () => { picking = true; $('dlg').close(); $('pickmsg').style.display = 'block'; };
+let iPick = null, iPicking = false;
+map.on('click', e => {
+  if (iPicking) { iPicking = false; $('pickmsg').style.display = 'none'; iPick = [e.latlng.lat, e.latlng.lng];
+    $('iLocMsg').textContent = '已标好集合点 · Pinned'; if (meMarker) meMarker.remove(); meMarker = L.marker(e.latlng).addTo(map); $('dlgI').showModal(); return; }
+  if (!picking) return;
+  picking = false; $('pickmsg').style.display = 'none';
+  setPick(e.latlng.lat, e.latlng.lng, 'tap');
+  if (meMarker) meMarker.remove();
+  meMarker = L.circle(e.latlng, {radius:500, color:'#e0763a'}).addTo(map);
+  $('dlg').showModal();
+});
+$('form').onsubmit = async ev => {
+  ev.preventDefault();
+  const f = $('fFrom').value, t = $('fTo').value;
+  if (!$('fCity').value) { $('fErr').textContent = '请先选城市 · Please pick a city'; return; }
+  if (!pick) { $('fErr').textContent = '请先选一个大概位置 · Please set a rough location'; return; }
+  if (t < f) { $('fErr').textContent = '离开日期要在到达之后 · Leave date must be after arrival'; return; }
+  if (t < iso(addDays(new Date(), -1))) { $('fErr').textContent = '离开日期已经过了 · Leave date is in the past'; return; }
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2,'0')).join('');
+  const city = canonCity($('fCity').value);
+  $('saveBtn').disabled = true; $('fErr').textContent = '';
+  try {
+    const id = await rpc('bd_add', {p_city: city, p_from: f, p_to: t, p_nick: $('fNick').value, p_gender: $('fGender').value,
+      p_age: $('fAge').value ? +$('fAge').value : null, p_hobbies: $('fHob').value, p_want: $('fWant').value,
+      p_contact: $('fContact').value, p_lat: pick[0], p_lng: pick[1], p_token: token, p_cid: CID});
+    setMine([...mine(), {id, token, city, from: f, to: t}]);
+    localStorage.setItem('bd_last', JSON.stringify({fNick:$('fNick').value, fAge:$('fAge').value, fGender:$('fGender').value, fHob:$('fHob').value, fContact:$('fContact').value}));
+    $('dlg').close(); if (meMarker) { meMarker.remove(); meMarker = null; }
+    if (mode !== 'all' && fold(city) !== fold(curCityOf())) { $('ffCity').value = city; $('ffFrom').value = ''; $('ffTo').value = ''; setMode('filter', true); } else await load();
+    openShare({city, date_from: f, date_to: t, nick: $('fNick').value, hobbies: $('fHob').value}, true);
+  } catch(e) { $('fErr').textContent = /unknown_city/.test(e.message) ? '这个城市不在城市列表里，请点城市框重新选 · Please pick a real city from the list' : '没发出去 · Could not post: ' + e.message; }
+  finally { $('saveBtn').disabled = false; }
+};
+async function removeMine(id){
+  if (!confirm('删除你在地图上的信息？ · Remove your entry?')) return;
+  const m = mine().find(x => x.id === id); if (!m) return;
+  try { await rpc('bd_delete', {p_id: id, p_token: m.token}); setMine(mine().filter(x => x.id !== id)); map.closePopup(); load(); }
+  catch(e){ alert('没删掉，请再试 · Could not remove: ' + e.message); }
+}
+$('invBtn').onclick = () => {
+  const last = JSON.parse(localStorage.getItem('bd_last') || '{}');
+  $('iCity').value = curCityOf(); if (!$('iDay').value) $('iDay').value = params().p_from || iso(new Date());
+  if (!$('iNick').value) $('iNick').value = last.fNick || ''; if (!$('iContact').value) $('iContact').value = last.fContact || '';
+  renderChips(); $('iErr').textContent = ''; $('dlgI').showModal();
+};
+$('iCancel').onclick = () => $('dlgI').close();
+$('iTapBtn').onclick = () => { iPicking = true; $('dlgI').close(); $('pickmsg').style.display = 'block'; };
+$('formI').onsubmit = async ev => {
+  ev.preventDefault();
+  if ($('iDay').value < iso(addDays(new Date(), -1))) { $('iErr').textContent = '日期已经过了 · Date is in the past'; return; }
+  const token = newToken(), city = canonCity($('iCity').value);
+  $('iSave').disabled = true;
+  try {
+    const id = await rpc('bd_invite_add', {p_city: city, p_day: $('iDay').value, p_time: $('iTime').value, p_title: $('iTitle').value,
+      p_place: $('iPlace').value, p_detail: $('iDetail').value, p_max: $('iMax').value ? +$('iMax').value : null,
+      p_nick: $('iNick').value, p_contact: $('iContact').value, p_lat: iPick ? iPick[0] : null, p_lng: iPick ? iPick[1] : null, p_token: token});
+    localStorage.setItem('bd_inv', JSON.stringify([...myInv(), {id, token}]));
+    $('dlgI').close(); $('formI').reset(); iPick = null; $('iLocMsg').textContent = ''; if (meMarker) { meMarker.remove(); meMarker = null; }
+    if (mode !== 'all' && fold(city) !== fold(curCityOf())) { $('ffCity').value = city; $('ffFrom').value = ''; $('ffTo').value = ''; setMode('filter', true); } else await load();
+  } catch(e) { $('iErr').textContent = /unknown_city/.test(e.message) ? '这个城市不在城市列表里，请点城市框重新选 · Please pick a real city from the list' : '没发出去 · Could not post: ' + e.message; }
+  finally { $('iSave').disabled = false; }
+};
+let joinId = null;
+function openJoin(id){
+  const v = invites.find(x => x.id === id); if (!v) return; joinId = id;
+  const last = JSON.parse(localStorage.getItem('bd_last') || '{}');
+  $('jWhat').textContent = `${v.title} · ${fmtD(v.day)} ${v.at_time || ''}`;
+  if (!$('jNick').value) $('jNick').value = last.fNick || ''; if (!$('jContact').value) $('jContact').value = last.fContact || '';
+  $('jErr').textContent = ''; map.closePopup(); $('dlgJ').showModal();
+}
+$('jCancel').onclick = () => $('dlgJ').close();
+$('formJ').onsubmit = async ev => {
+  ev.preventDefault(); const token = newToken(); $('jSave').disabled = true;
+  try {
+    const id = await rpc('bd_join', {p_invite: joinId, p_nick: $('jNick').value, p_contact: $('jContact').value, p_token: token});
+    localStorage.setItem('bd_joins', JSON.stringify([...myJoins(), {id, invite: joinId, token}]));
+    $('dlgJ').close(); await load();
+  } catch(e) { $('jErr').textContent = (/full/.test(e.message) ? '已经满了 · Full' : '没报上 · Could not join: ' + e.message); }
+  finally { $('jSave').disabled = false; }
+};
+async function delInvite(id){
+  if (!confirm('取消这个邀请？报名的人也会一起删掉。 · Cancel this invite?')) return;
+  const m = myInv().find(x => x.id === id); if (!m) return;
+  try { await rpc('bd_invite_delete', {p_id: id, p_token: m.token}); localStorage.setItem('bd_inv', JSON.stringify(myInv().filter(x => x.id !== id))); map.closePopup(); load(); }
+  catch(e){ alert('没删掉 · Could not cancel: ' + e.message); }
+}
+async function leave(jid){
+  const m = myJoins().find(x => x.id === jid); if (!m) return;
+  try { await rpc('bd_leave', {p_id: jid, p_token: m.token}); localStorage.setItem('bd_joins', JSON.stringify(myJoins().filter(x => x.id !== jid))); map.closePopup(); load(); }
+  catch(e){ alert('没退出 · Could not leave: ' + e.message); }
+}
+$('shareBtn').onclick = async () => {
+  const cc = mode === 'all' ? '' : curCityOf();
+  const url = location.origin + location.pathname + (cc ? '?city=' + encodeURIComponent(cc) : '');
+  const text = cc ? `${cc} 旅行搭子地图 · Travel buddies in ${cc}` : '旅行搭子地图 · Travel Buddy Map';
+  try { if (navigator.share) { await navigator.share({title:text, text, url}); return; } } catch(e) { return; }
+  try { await navigator.clipboard.writeText(url); alert('链接已复制 · Link copied\n' + url); } catch(e) { prompt('复制这个链接 · Copy this link', url); }
+};
+
+
+// ---------- 城市下拉选择（只能选真实城市） ----------
+const ZH = {"Bogotá":"波哥大","Iguazú":"伊瓜苏","Puerto Iguazú":"伊瓜苏港","Foz do Iguaçu":"伊瓜苏市（巴西）","Buenos Aires":"布宜诺斯艾利斯","Manaus":"玛瑙斯","Rio de Janeiro":"里约热内卢","São Paulo":"圣保罗","Salvador":"萨尔瓦多","Florianópolis":"弗洛里亚诺波利斯","Lima":"利马","Cusco":"库斯科","Arequipa":"阿雷基帕","La Paz":"拉巴斯","Uyuni":"乌尤尼","Quito":"基多","Mexico City":"墨西哥城","Cancún":"坎昆","Oaxaca":"瓦哈卡","Havana":"哈瓦那","Medellín":"麦德林","Cartagena":"卡塔赫纳","Cali":"卡利","Santiago":"圣地亚哥","Valparaíso":"瓦尔帕莱索","Mendoza":"门多萨","San Carlos de Bariloche":"巴里洛切","Ushuaia":"乌斯怀亚","El Calafate":"卡拉法特","Montevideo":"蒙得维的亚","Colonia del Sacramento":"科洛尼亚","Punta del Este":"埃斯特角","Panama City":"巴拿马城",
+"New York City":"纽约","Los Angeles":"洛杉矶","San Francisco":"旧金山","Las Vegas":"拉斯维加斯","Seattle":"西雅图","Chicago":"芝加哥","Miami":"迈阿密","Honolulu":"檀香山","Boston":"波士顿","Orlando":"奥兰多","Vancouver":"温哥华","Toronto":"多伦多","Montréal":"蒙特利尔","Calgary":"卡尔加里","Banff":"班夫",
+"London":"伦敦","Paris":"巴黎","Rome":"罗马","Florence":"佛罗伦萨","Venice":"威尼斯","Milan":"米兰","Naples":"那不勒斯","Barcelona":"巴塞罗那","Madrid":"马德里","Seville":"塞维利亚","Granada":"格拉纳达","Lisbon":"里斯本","Porto":"波尔图","Amsterdam":"阿姆斯特丹","Brussels":"布鲁塞尔","Berlin":"柏林","Munich":"慕尼黑","Frankfurt am Main":"法兰克福","Prague":"布拉格","Vienna":"维也纳","Salzburg":"萨尔茨堡","Budapest":"布达佩斯","Zürich":"苏黎世","Geneva":"日内瓦","Interlaken":"因特拉肯","Nice":"尼斯","Marseille":"马赛","Edinburgh":"爱丁堡","Dublin":"都柏林","Copenhagen":"哥本哈根","Stockholm":"斯德哥尔摩","Oslo":"奥斯陆","Helsinki":"赫尔辛基","Reykjavík":"雷克雅未克","Athens":"雅典","Istanbul":"伊斯坦布尔","Dubrovnik":"杜布罗夫尼克","Moscow":"莫斯科","Saint Petersburg":"圣彼得堡","Tbilisi":"第比利斯",
+"Dubai":"迪拜","Abu Dhabi":"阿布扎比","Doha":"多哈","Cairo":"开罗","Marrakesh":"马拉喀什","Cape Town":"开普敦","Johannesburg":"约翰内斯堡","Nairobi":"内罗毕",
+"Beijing":"北京","Shanghai":"上海","Tianjin":"天津","Guangzhou":"广州","Shenzhen":"深圳","Hong Kong":"香港","Macau":"澳门","Taipei":"台北","Chengdu":"成都","Chongqing":"重庆","Xi’an":"西安","Hangzhou":"杭州","Nanjing":"南京","Suzhou":"苏州","Kunming":"昆明","Lijiang":"丽江","Dali":"大理","Xiamen":"厦门","Sanya":"三亚","Harbin":"哈尔滨","Lhasa":"拉萨","Qingdao":"青岛","Dalian":"大连","Guilin":"桂林","Changsha":"长沙","Wuhan":"武汉",
+"Tokyo":"东京","Osaka":"大阪","Kyoto":"京都","Sapporo":"札幌","Fukuoka":"福冈","Naha":"那霸（冲绳）","Seoul":"首尔","Busan":"釜山","Jeju City":"济州","Bangkok":"曼谷","Chiang Mai":"清迈","Phuket":"普吉","Pattaya":"芭提雅","Singapore":"新加坡","Kuala Lumpur":"吉隆坡","George Town":"槟城","Hanoi":"河内","Ho Chi Minh City":"胡志明市","Da Nang":"岘港","Siem Reap":"暹粒","Phnom Penh":"金边","Manila":"马尼拉","Cebu City":"宿务","Jakarta":"雅加达","Denpasar":"巴厘岛（登巴萨）","Ubud":"乌布","Kathmandu":"加德满都","New Delhi":"新德里","Mumbai":"孟买","Colombo":"科伦坡","Malé":"马累",
+"Sydney":"悉尼","Melbourne":"墨尔本","Brisbane":"布里斯班","Perth":"珀斯","Cairns":"凯恩斯","Auckland":"奥克兰","Queenstown":"皇后镇"};
+Object.entries(ALIAS).forEach(([c, al]) => { if (!ZH[c]) { const z = al.find(x => /[\u4e00-\u9fff]/.test(x)); if (z) ZH[c] = z; } });
+const ZHK = {}; Object.keys(ZH).forEach(k => ZHK[ckey(k)] = ZH[k]);
+const flag = cc => cc && /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 0x1F1A5 + c.charCodeAt(0))) : '';
+let pickTarget = null, pickKind = 'any', pickTimer = null, pickSeq = 0;
+const knownSorted = () => known.slice().filter(c => +c.people > 0).sort((a, b) => b.people - a.people || a.city.localeCompare(b.city));
+function matchesQ(name, q){ const t = q.trim(), f = fold(t), k = ckey(t); if (!f) return true; const z = zhCity(name);
+  return fold(name).includes(f) || (k && ckey(name).includes(k)) || (z && z.includes(t)) || (ALIAS[name] || []).some(a => k && a.includes(k)); }
+function optHTML(name, cc, people){
+  const z = zhCity(name);
+  return `<button type="button" class="copt" data-c="${esc(name)}"><span>${cc ? flag(cc) + ' ' : ''}${z ? '<b>' + esc(z) + '</b> ' : ''}${z ? esc(name) : '<b>' + esc(name) + '</b>'}</span>${people ? `<span class="n">${people} 人</span>` : ''}</button>`;
+}
+function bindOpts(){ $('cList').querySelectorAll('.copt').forEach(b => b.onclick = () => pickCity(b.dataset.c)); }
+function pickCity(name){
+  const t = pickTarget; $('dlgC').close(); if (!t) return;
+  $(t).value = name;
+  if (t === 'ffCity') setMode('filter', true);
+  else if (t === 'ovCity') { if ($('ovFrom').value && $('ovTo').value) setMode('overlap', true); else { setMode('overlap', false); $('ovFrom').focus(); } }
+}
+function openCityPicker(target, kind){
+  pickTarget = target; pickKind = kind; $('cQ').value = '';
+  $('cTitle').textContent = kind === 'find' ? '看哪个城市？ · Which city?' : '你去哪个城市？ · Your city';
+  renderPicker(); $('dlgC').showModal(); $('dlgC').scrollTop = 0;
+}
+function renderPicker(){
+  const q = $('cQ').value.trim(), ks = knownSorted().filter(c => matchesQ(c.city, q));
+  let h = '';
+  if (pickKind === 'find' && !q) h += `<button type="button" class="copt" data-c=""><span><b>所有城市</b> All cities</span><span class="n">${known.reduce((n, c) => n + (+c.people || 0), 0)} 人</span></button>`;
+  if (ks.length) h += `<div class="csec">${pickKind === 'find' ? '有人的城市，人多的在前 · Cities with people' : '已经有人的城市 · Cities with people'}</div>` + ks.map(c => optHTML(c.city, '', c.people)).join('');
+  if (pickKind === 'find') { if (!ks.length) h += `<div class="count">现在还没有人在“${esc(q)}” · No one there yet</div>`; $('cList').innerHTML = h; bindOpts(); return; }
+  if (!q) h += '<div class="csec">其他城市：在上面输入名字，搜全世界的城市 · Type to search any city</div>';
+  else h += '<div id="cRemote"><div class="count">搜索中 · Searching…</div></div>';
+  $('cList').innerHTML = h; bindOpts();
+  if (q) { clearTimeout(pickTimer); pickTimer = setTimeout(() => remoteSearch(q, ks.map(c => ckey(c.city))), 250); }
+}
+async function remoteSearch(q, skip){
+  const seq = ++pickSeq, seen = new Set(skip), rows = [], fuzzy = [];
+  const add = r => { const k = ckey(r.name); if (seen.has(k)) return; seen.add(k); (r.fuzzy ? fuzzy : rows).push(r); };
+  try {
+    if (/[\u4e00-\u9fff]/.test(q)) {
+      // 中文：先查常用城市的中文名，再用地图服务把中文换成英文名，最后都要在城市表里找到才算
+      const hits = Object.entries(ZH).filter(([en, z]) => z.includes(q)).map(([en]) => en).slice(0, 6);
+      for (const en of hits) { const r = await rpc('bd_city_search', {p_q: en}) || []; const m = r.find(x => ckey(x.name) === ckey(en)) || r.find(x => !x.fuzzy); if (m) add({...m, fuzzy: false}); }
+      if (!rows.length) {
+        const a = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=en&q=' + encodeURIComponent(q)).then(r => r.json()).catch(() => []);
+        for (const x of a || []) { const en = (x.name || String(x.display_name || '').split(',')[0]).trim(); if (!en) continue;
+          const r = await rpc('bd_city_search', {p_q: en}) || []; const m = r.find(y => ckey(y.name) === ckey(en)); if (m) add({...m, fuzzy: false}); }
+      }
+    } else (await rpc('bd_city_search', {p_q: q}) || []).forEach(add);
+  } catch(e) {}
+  if (seq !== pickSeq || !$('cRemote')) return;
+  let h = '';
+  if (rows.length) h += '<div class="csec">世界城市 · World cities</div>' + rows.map(r => optHTML(r.name, r.cc, +r.people)).join('');
+  if (fuzzy.length) h += `<div class="csec">没找到“${esc(q)}”，你是不是要找 · Did you mean</div>` + fuzzy.map(r => optHTML(r.name, r.cc, +r.people)).join('');
+  if (!rows.length && !fuzzy.length) h += `<div class="count">没找到“${esc(q)}”这个城市，换个写法试试（中文或英文）· City not found, try another spelling</div>`;
+  $('cRemote').innerHTML = h; bindOpts();
+}
+function renderChips(){}
+$('cQ').addEventListener('input', renderPicker);
+$('cX').onclick = () => $('dlgC').close();
+$('dlgC').addEventListener('click', e => { if (e.target === $('dlgC')) $('dlgC').close(); });
+$('ffCity').onclick = () => openCityPicker('ffCity', 'find');
+$('ovCity').onclick = () => openCityPicker('ovCity', 'any');
+$('fCity').onclick = () => openCityPicker('fCity', 'any');
+$('iCity').onclick = () => openCityPicker('iCity', 'any');
+
+// ---------- 分享小图：我X月在某城市，找搭子 + 二维码 ----------
+let shareEntry = null, shareBlob = null;
+function zhCity(c){ if (ZH[c]) return ZH[c]; const k = ZHK[ckey(c)]; if (k) return k; const al = ALIAS[c]; const z = al && al.find(x => /[\u4e00-\u9fff]/.test(x)); return z || ''; }
+function monthZh(a, b){ const m1 = +a.slice(5,7), m2 = +b.slice(5,7); return m1 === m2 ? `${m1}月` : `${m1}–${m2}月`; }
+function fitFont(ctx, text, maxW, size, weight){ let s = size; do { ctx.font = `${weight} ${s}px -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif`; s -= 2; } while (ctx.measureText(text).width > maxW && s > 20); }
+function wrapLines(ctx, text, maxW){ const out = []; let line = ''; for (const ch of String(text)) { if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; }
+function drawShare(e, withNick){
+  const W = 900, H = 1240, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#e0763a'); g.addColorStop(1, '#f2a541'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#0e4b5a'; ctx.fillRect(0, 0, W, 96);
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  fitFont(ctx, '旅行搭子地图 · Travel Buddy Map', W - 80, 40, 700); ctx.fillText('旅行搭子地图 · Travel Buddy Map', W/2, 50);
+  const zc = zhCity(e.city), big = zc || e.city;
+  fitFont(ctx, `我${monthZh(e.date_from, e.date_to)}在`, W - 120, 60, 700); ctx.fillText(`我${monthZh(e.date_from, e.date_to)}在`, W/2, 170);
+  fitFont(ctx, big, W - 80, 104, 900); ctx.fillText(big, W/2, 270);
+  let y = 340;
+  if (zc) { fitFont(ctx, e.city, W - 120, 44, 700); ctx.fillText(e.city, W/2, y); y += 66; }
+  fitFont(ctx, '找搭子！', W - 120, 76, 900); ctx.fillText('找搭子！', W/2, y + 6); y += 80;
+  fitFont(ctx, `${zhD(e.date_from, e.date_to)} · ${enD(e.date_from, e.date_to)}`, W - 120, 38, 600); ctx.fillText(`${zhD(e.date_from, e.date_to)} · ${enD(e.date_from, e.date_to)}`, W/2, y); y += 50;
+  const en = `I'm in ${e.city} ${enD(e.date_from, e.date_to)}, looking for travel buddies`;
+  fitFont(ctx, en, W - 100, 28, 500); ctx.fillText(en, W/2, y); y += 44;
+  if (withNick && (e.nick || e.hobbies)) {
+    ctx.font = '500 30px -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+    const t = [e.nick, e.hobbies ? '爱好 ' + e.hobbies : ''].filter(Boolean).join(' · ');
+    wrapLines(ctx, t, W - 140).slice(0, 2).forEach(l => { ctx.fillText(l, W/2, y); y += 40; }); y += 4;
+  }
+  // 二维码卡片
+  const url = location.origin + location.pathname + '?city=' + encodeURIComponent(e.city);
+  const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+  const n = qr.getModuleCount(), box = Math.min(440, H - y - 190), cell = Math.floor((box - 40) / n), qs2 = cell * n, cardW = qs2 + 60;
+  const cx = (W - cardW) / 2, cy = y + 10;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(cx, cy, cardW, cardW, 24) : ctx.rect(cx, cy, cardW, cardW)); ctx.fill();
+  ctx.fillStyle = '#1a1c1e';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(cx + 30 + c*cell, cy + 30 + r*cell, cell, cell);
+  y = cy + cardW + 44; ctx.fillStyle = '#fff';
+  const scan = `扫码看谁也在 ${big}，一起玩`;
+  fitFont(ctx, scan, W - 100, 38, 800); ctx.fillText(scan, W/2, y); y += 46;
+  fitFont(ctx, `Scan to see who else is in ${e.city}`, W - 100, 28, 500); ctx.fillText(`Scan to see who else is in ${e.city}`, W/2, y);
+  ctx.fillStyle = 'rgba(14,75,90,.92)'; ctx.fillRect(0, H - 64, W, 64); ctx.fillStyle = '#fff';
+  fitFont(ctx, '任何城市都能用 · 免费 · Any city, free', W - 80, 28, 600); ctx.fillText('任何城市都能用 · 免费 · Any city, free', W/2, H - 32);
+  return cv;
+}
+function renderShare(){
+  const cv = drawShare(shareEntry, $('sNick').checked);
+  $('sImg').src = cv.toDataURL('image/png');
+  shareBlob = null; cv.toBlob(b => { shareBlob = b; }, 'image/png');
+}
+function openShare(e, afterPost){
+  shareEntry = e; $('sNick').checked = false; $('sHint').classList.remove('hintbig'); $('sHint').textContent = '手机上长按图片，选“存储到照片”就进相册 · Long-press the image → Save to Photos';
+  try { renderShare(); } catch(err) { alert('生成图片失败 · Could not make the image: ' + err.message); return; }
+  $('sTitle').textContent = afterPost ? '已上地图！发张图让更多人看到 · You\'re on the map! Share it' : '分享图 · Share image';
+  $('dlgS').showModal(); $('dlgS').scrollTop = 0;
+  try { history.pushState({share: 1}, '', location.href); shareHist = true; } catch(e) {}
+}
+let shareHist = false;
+function toast(t){ const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', 2600); }
+// 关掉分享图，回到地图（返回键、点外面、✕、以后再说都走这里）
+function closeShare(msg){
+  if ($('dlgS').open) $('dlgS').close();
+  if (msg) toast(msg);
+}
+$('dlgS').addEventListener('close', () => { if (shareHist) { shareHist = false; history.back(); } setTimeout(() => map.invalidateSize(), 50); });
+$('dlgS').addEventListener('click', e => { if (e.target === $('dlgS')) closeShare(); });
+window.addEventListener('popstate', () => { if ($('dlgS').open) { shareHist = false; $('dlgS').close(); } });
+$('sX').onclick = () => closeShare();
+function shareMine(id){ const p = people.find(x => x.id === id); if (!p) return; map.closePopup(); openShare(p, false); }
+$('sNick').onchange = renderShare;
+$('eFind').onclick = () => { const m = $('modes'); m.scrollIntoView({behavior:'smooth', block:'start'}); m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); };
+$('eAdd').onclick = () => $('addBtn').onclick();
+$('fbFab').onclick = () => { $('fb').scrollIntoView({behavior:'smooth', block:'center'}); $('fb').classList.remove('flash'); void $('fb').offsetWidth; $('fb').classList.add('flash'); setTimeout(() => $('fbMsg').focus({preventScroll:true}), 500); };
+document.querySelector('header a[href="#fb"]').onclick = e => { e.preventDefault(); $('fbFab').onclick(); };
+$('fbSend').onclick = async () => {
+  const m = $('fbMsg').value.trim(); if (m.length < 2) { $('fbErr').textContent = '先写点建议 · Please write something'; return; }
+  $('fbSend').disabled = true; $('fbErr').textContent = '';
+  try { await rpc('site_feedback_add', {p_page: 'buddy', p_message: m, p_contact: $('fbContact').value.trim() || null});
+    $('fbMsg').value = ''; $('fbContact').value = ''; toast('收到了，谢谢你的建议！· Thanks!'); }
+  catch(e) { $('fbErr').textContent = '没发出去，请再试 · Could not send: ' + e.message; }
+  finally { $('fbSend').disabled = false; }
+};
+// 预览用：?sharepreview=1&city=…&from=…&to=… 直接打开分享图（不需要上地图，不显示昵称）
+if (qs.get('sharepreview') && qs.get('city') && /^\d{4}-\d\d-\d\d$/.test(qs.get('from') || '') && /^\d{4}-\d\d-\d\d$/.test(qs.get('to') || ''))
+  setTimeout(() => openShare({city: canonCity(qs.get('city')), date_from: qs.get('from'), date_to: qs.get('to')}, false), 800);
+$('pushCta').onclick = async () => {
+  const ids = new Set(mine().map(m => m.id));
+  if (!ids.size) { alert('先点“我也上地图”填好你的城市和日期，就能生成分享图 · Add yourself first, then share'); $('addBtn').onclick(); return; }
+  let list = people.filter(p => ids.has(p.id));
+  if (!list.length) { try { list = (await rpc('bd_list_any', {p_city:null, p_from:null, p_to:null}) || []).filter(p => ids.has(p.id)); } catch(e) {} }
+  if (!list.length) { alert('没找到你在地图上的信息，可能已过期 · Your entry was not found'); return; }
+  list.sort((a,b) => a.date_from.localeCompare(b.date_from)); openShare(list[0], false);
+};
+$('sClose').onclick = () => closeShare();
+const shareName = () => 'travel-buddy-' + ckey(shareEntry.city) + '.png';
+function downloadImg(){ const a = document.createElement('a'); a.href = $('sImg').src; a.download = shareName(); document.body.appendChild(a); a.click(); a.remove(); }
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// iPhone 网页不能直接写进相册：最稳的是长按图片 → “存储到照片”。所以点保存时把提示放大，滚到图片上
+$('sSave').onclick = () => {
+  if (isIOS) {
+    $('sHint').innerHTML = '👇 iPhone：<u>长按上面的图片</u>，选 <b>“存储到照片”</b>，就保存到相册了<br><span style="font-weight:400;font-size:13px">Long-press the image above and choose “Save to Photos”</span>';
+    $('sHint').classList.add('hintbig');
+    $('sImg').scrollIntoView({behavior:'smooth', block:'center'});
+    return;
+  }
+  downloadImg(); closeShare('图片已下载，在相册或“下载”里能找到 · Image downloaded');
+};
+$('sImg').addEventListener('contextmenu', () => { if ($('sHint').classList.contains('hintbig')) setTimeout(() => toast('选“存储到照片”就进相册 · Choose Save to Photos'), 300); });
+$('sShare').onclick = async () => {
+  const url = location.origin + location.pathname + '?city=' + encodeURIComponent(shareEntry.city);
+  const text = `我${monthZh(shareEntry.date_from, shareEntry.date_to)}在${zhCity(shareEntry.city) || shareEntry.city}，找搭子！${zhD(shareEntry.date_from, shareEntry.date_to)} · ${url}`;
+  try {
+    if (shareBlob && navigator.canShare) { const file = new File([shareBlob], shareName(), {type:'image/png'}); if (navigator.canShare({files:[file]})) { await navigator.share({files:[file]}); closeShare('完成，谢谢转发！· Done, thanks!'); return; } }
+    if (navigator.share) { await navigator.share({text, url}); closeShare('已转发，谢谢！· Shared, thanks!'); return; }
+  } catch(err) { if (err && err.name === 'AbortError') return; }
+  downloadImg(); closeShare('这台设备不能直接分享，图片已保存，可以自己发出去 · Image saved, share it from your photos');
+};
+</script>
+</body>
+</html>
