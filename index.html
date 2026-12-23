@@ -111,6 +111,17 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
 .copt b{color:#0e4b5a}.copt .n{font-size:13px;color:#e0763a;font-weight:800;white-space:nowrap;margin-left:8px}
 .copt .z{font-size:13px;color:#585d61}
 .csec{font-size:13px;font-weight:800;color:#585d61;margin:10px 2px 2px}
+.dstep{background:#fff3e6;border-radius:10px;padding:8px 10px;font-size:15px;color:#7a3a12;margin-bottom:8px}
+.dstep b{color:#c2541b}
+.dnav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px}
+.dnav b{font-size:17px;color:#0e4b5a}.dnav button{padding:6px 16px;font-size:20px}
+.dgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.dgrid .wd{font-size:12px;color:#585d61;padding:4px 0}
+.dgrid button{padding:10px 0;font-size:16px;background:#fff;border:1px solid #eee;border-radius:8px;color:#1a1c1e}
+.dgrid button:disabled{color:#c9c9c9;background:#fafafa}
+.dgrid button.in{background:#fde6d6}
+.dgrid button.end{background:#e0763a;color:#fff;font-weight:800}
+.dgrid button.today{border-color:#0e4b5a}
 .city-tag{display:inline-block;background:#0e4b5a;color:#fff;font-size:12px;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:2px}
 @media (max-width:380px){.sgrid b{font-size:24px}}
 </style>
@@ -149,15 +160,13 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
 <div class="bar" id="pFilter" style="display:none">
   <div class="full small">城市和日期都可以不填，不填就是不限 · Leave blank for any</div>
   <div class="full"><label>城市 City（不选就是所有城市 · optional）</label><input type="hidden" id="ffCity"><button type="button" class="picker" id="ffCityBtn" data-ph="所有城市 · All cities">所有城市 · All cities</button></div>
-  <div><label>从 From</label><input type="date" id="ffFrom"></div>
-  <div><label>到 To</label><input type="date" id="ffTo"></div>
+  <div class="full"><label>日期 Dates（可不选 optional）</label><input type="hidden" id="ffFrom"><input type="hidden" id="ffTo"><button type="button" class="picker" id="ffDates" data-ph="所有日期 · Any dates">所有日期 · Any dates</button></div>
   <div class="full"><button type="button" class="pri" id="ffGo" style="width:100%">查找 · Search</button></div>
 </div>
 <div class="bar" id="pOverlap" style="display:none">
   <div class="full small">填你自己的行程，只显示同一城市、和你日期有重叠的人 · Your own trip; shows people whose dates overlap yours</div>
   <div class="full"><label>我去的城市 My city</label><input type="hidden" id="ovCity"><button type="button" class="picker" id="ovCityBtn" data-ph="点这里选城市 · Pick a city">点这里选城市 · Pick a city</button></div>
-  <div><label>我到达 I arrive</label><input type="date" id="ovFrom"></div>
-  <div><label>我离开 I leave</label><input type="date" id="ovTo"></div>
+  <div class="full"><label>我到达和离开的日期 My dates</label><input type="hidden" id="ovFrom"><input type="hidden" id="ovTo"><button type="button" class="picker" id="ovDates" data-ph="点这里选日期 · Pick dates">点这里选日期 · Pick dates</button></div>
   <div class="full"><button type="button" class="pri" id="ovGo" style="width:100%">查找和我同期的人 · Search</button></div>
 </div>
 <datalist id="cityList"></datalist>
@@ -208,8 +217,7 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
   <h2>上地图 · Add me</h2>
   <div class="grid2">
     <div class="full"><label>城市 City</label><input type="hidden" id="fCity"><button type="button" class="picker" id="fCityBtn" data-ph="点这里选城市 · Pick a city">点这里选城市 · Pick a city</button></div>
-    <div><label>到达 Arrive</label><input type="date" id="fFrom" required></div>
-    <div><label>离开 Leave</label><input type="date" id="fTo" required></div>
+    <div class="full"><label>到达和离开 Arrive – Leave</label><input type="hidden" id="fFrom"><input type="hidden" id="fTo"><button type="button" class="picker" id="fDates" data-ph="点这里选日期 · Pick dates">点这里选日期 · Pick dates</button></div>
     <div><label>昵称 Nickname</label><input id="fNick" required maxlength="20"></div>
     <div><label>年龄 Age（可不填 optional）</label><input id="fAge" type="number" min="16" max="99" inputmode="numeric"></div>
     <div class="full"><label>性别 Gender</label>
@@ -271,12 +279,23 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
   <input id="cQ" placeholder="输入城市名，中文或英文 · Type a city" autocomplete="off" enterkeyhint="search" style="font-size:17px">
   <div id="cList" style="margin-top:8px"></div>
 </div></dialog>
+<dialog id="dlgD"><div class="dlg">
+  <div class="dhead"><h2 id="dTitle">选日期 · Pick dates</h2><button type="button" class="xbtn" id="dX" aria-label="关闭 Close">✕</button></div>
+  <div class="dstep" id="dStep"></div>
+  <div class="dnav"><button type="button" class="sec" id="dPrev">‹</button><b id="dMonth"></b><button type="button" class="sec" id="dNext">›</button></div>
+  <div class="dgrid" id="dGrid"></div>
+  <div class="row" style="margin-top:10px"><button type="button" class="sec" id="dClear">清空 · Clear</button><button type="button" class="pri" id="dOk">确定 · Done</button></div>
+</div></dialog>
 <div id="toast"></div>
 <div id="pickmsg">点地图选一个大概位置 · Tap the map</div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="qrcode.js"></script>
 <script>
+const BUILD = '2026-12-23-2000';
+// 手机浏览器会缓存旧版本：发现有新版本就自动刷新一次
+fetch(location.pathname + '?b=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => { const m = t.match(/const BUILD = '([^']+)'/);
+  if (m && m[1] !== BUILD && !sessionStorage.getItem('bd_rl_' + m[1])) { sessionStorage.setItem('bd_rl_' + m[1], '1'); location.reload(); } }).catch(() => {});
 const SB = 'https://yfiglrmgxttthuaslqeq.supabase.co';
 const KEY = 'sb_publishable_qnM7YAKUokN5qXQxg4RVPg_Ba5YQwnk';
 const CITIES = {}; // 城市中心点缓存
@@ -356,8 +375,6 @@ function setMode(m, run){
 document.querySelectorAll('.mgrid button').forEach(b => b.onclick = () => setMode(b.dataset.m, true));
 $('ffGo').onclick = () => { renderChips(); setMode('filter', true); };
 $('ovGo').onclick = () => setMode('overlap', true);
-$('ffFrom').onchange = $('ffTo').onchange = () => { if ($('ffFrom').value && $('ffTo').value && $('ffTo').value < $('ffFrom').value) $('ffTo').value = $('ffFrom').value; setMode('filter', true); };
-$('ovFrom').onchange = $('ovTo').onchange = () => { if ($('ovFrom').value && $('ovTo').value && $('ovTo').value < $('ovFrom').value) $('ovTo').value = $('ovFrom').value; };
 
 // ---------- 地图 ----------
 const map = L.map('map', {zoomControl:true}).setView([0, -60], 2);
@@ -519,8 +536,11 @@ $('gpsBtn').onclick = () => {
 // 在地图上点之前，先把地图跳到选好的城市，放大到街区，方便点自己的大概位置
 function goPickCity(city){
   $('pickmsg').style.display = 'block';
+  // 没选城市就用正在看的城市；都没有就显示所有人所在的区域，不再停在整个美洲
+  const c = city || curCityOf();
+  const go = () => { map.invalidateSize(); if (c) centerCity(c, 13); else if (me) map.setView(me, 13); else fitAll(); };
   $('map').scrollIntoView({behavior:'smooth', block:'center'});
-  setTimeout(() => { map.invalidateSize(); if (city) centerCity(city, 13); }, 300);
+  setTimeout(go, 350); setTimeout(go, 1000); // iPhone 上滚动完再定一次
 }
 $('tapBtn').onclick = () => { picking = true; $('dlg').close(); goPickCity($('fCity').value); };
 let iPick = null, iPicking = false;
@@ -538,6 +558,7 @@ $('form').onsubmit = async ev => {
   ev.preventDefault();
   const f = $('fFrom').value, t = $('fTo').value;
   if (!$('fCity').value) { $('fErr').textContent = '请先选城市 · Please pick a city'; return; }
+  if (!$('fFrom').value || !$('fTo').value) { $('fErr').textContent = '请选到达和离开的日期 · Please pick your dates'; return; }
   if (!pick) { $('fErr').textContent = '请先选一个大概位置 · Please set a rough location'; return; }
   if (t < f) { $('fErr').textContent = '离开日期要在到达之后 · Leave date must be after arrival'; return; }
   if (t < iso(addDays(new Date(), -1))) { $('fErr').textContent = '离开日期已经过了 · Leave date is in the past'; return; }
@@ -646,7 +667,7 @@ function bindOpts(){ $('cList').querySelectorAll('.copt').forEach(b => b.onclick
 function pickCity(name){
   const t = pickTarget; if (t) $(t).value = name; renderChips(); $('dlgC').close(); if (!t) return;
   if (t === 'ffCity') setMode('filter', true);
-  else if (t === 'ovCity') { if ($('ovFrom').value && $('ovTo').value) setMode('overlap', true); else { setMode('overlap', false); $('ovFrom').focus(); } }
+  else if (t === 'ovCity') { if ($('ovFrom').value && $('ovTo').value) setMode('overlap', true); else { setMode('overlap', false); setTimeout(() => $('ovDates').click(), 300); } }
 }
 let pickParent = null;
 function openCityPicker(target, kind){
@@ -689,7 +710,8 @@ async function remoteSearch(q, skip){
   if (!rows.length && !fuzzy.length) h += `<div class="count">没找到“${esc(q)}”这个城市，换个写法试试（中文或英文）· City not found, try another spelling</div>`;
   $('cRemote').innerHTML = h; bindOpts();
 }
-function renderChips(){ // 把选中的城市显示在按钮上
+function renderChips(){ // 把选中的城市和日期显示在按钮上
+  syncDates();
   ['ffCity','ovCity','fCity','iCity'].forEach(k => { const v = $(k).value, b = $(k + 'Btn'); if (!b) return; const z = v ? zhCity(v) : '';
     b.textContent = v ? (z ? z + ' ' + v : v) : b.dataset.ph; b.style.color = v ? '#0e4b5a' : '#8a8f93'; }); }
 $('cQ').addEventListener('input', renderPicker);
@@ -700,6 +722,53 @@ $('ffCityBtn').onclick = () => openCityPicker('ffCity', 'find');
 $('ovCityBtn').onclick = () => openCityPicker('ovCity', 'any');
 $('fCityBtn').onclick = () => openCityPicker('fCity', 'any');
 $('iCityBtn').onclick = () => openCityPicker('iCity', 'any');
+
+
+// ---------- 日期：一个日历里先点到达、再点离开 ----------
+let rp = null; // {from, to, a, b, onDone, minDay, step, view}
+function fmtRange(f, t){ if (!f) return ''; if (!t) return zhD(f, f).replace(/–\d+日$/, '日') + ' → ?'; return zhD(f, t) + ' · ' + enD(f, t); }
+function syncDates(){ [['ffFrom','ffTo','ffDates'],['ovFrom','ovTo','ovDates'],['fFrom','fTo','fDates']].forEach(([a, b, k]) => { const btn = $(k); if (!btn) return; const f = $(a).value, t = $(b).value;
+  btn.textContent = f ? (t ? zhD(f, t) + ' · ' + enD(f, t) : fmtD(f) + ' → ?') : btn.dataset.ph; btn.style.color = f ? '#0e4b5a' : '#8a8f93'; }); }
+function openRange(a, b, opts){
+  const parent = document.querySelector('dialog[open]:not(#dlgD)');
+  rp = {a, b, from: $(a).value || '', to: $(b).value || '', minDay: opts.minDay || '', onDone: opts.onDone, parent, title: opts.title};
+  rp.step = rp.from && !rp.to ? 2 : 1;
+  const base = rp.from || iso(new Date()); rp.view = [+base.slice(0,4), +base.slice(5,7) - 1];
+  if (parent) parent.close(); // iPhone 上弹窗里再开弹窗容易点不开
+  $('dTitle').textContent = opts.title || '选日期 · Pick dates';
+  drawRange(); $('dlgD').showModal(); $('dlgD').scrollTop = 0;
+}
+function drawRange(){
+  const [y, m] = rp.view, first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7, td = iso(new Date());
+  $('dMonth').textContent = `${y}年${m + 1}月 · ${MON[m]} ${y}`;
+  $('dStep').innerHTML = !rp.from || (rp.from && rp.to && rp.step === 1) ? '① 先点<b>到达</b>的日期 · Tap your <b>arrival</b> day' : '② 再点<b>离开</b>的日期 · Now tap your <b>leaving</b> day' + `<br><span style="font-size:13px">到达 ${fmtD(rp.from)}</span>`;
+  let h = ['一','二','三','四','五','六','日'].map(d => `<div class="wd">${d}</div>`).join('') + '<div></div>'.repeat(lead);
+  for (let d = 1; d <= days; d++) {
+    const ds = `${y}-${String(m + 1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dis = (rp.minDay && ds < rp.minDay) || (rp.step === 2 && rp.from && ds < rp.from);
+    const end = ds === rp.from || ds === rp.to, inr = rp.from && rp.to && ds > rp.from && ds < rp.to;
+    h += `<button type="button" data-d="${ds}" class="${end ? 'end' : inr ? 'in' : ''}${ds === td ? ' today' : ''}"${dis ? ' disabled' : ''}>${d}</button>`;
+  }
+  $('dGrid').innerHTML = h;
+  $('dGrid').querySelectorAll('button[data-d]').forEach(bt => bt.onclick = () => tapDay(bt.dataset.d));
+  $('dOk').disabled = !!(rp.from && !rp.to);
+}
+function tapDay(ds){
+  if (rp.step === 1 || !rp.from) { rp.from = ds; rp.to = ''; rp.step = 2; drawRange(); return; }
+  rp.to = ds; rp.step = 1; drawRange();
+  setTimeout(finishRange, 350); // 选完离开日期自动确定
+}
+function finishRange(){ if (!rp || !$('dlgD').open) return; $(rp.a).value = rp.from; $(rp.b).value = rp.to; rp.done = true; $('dlgD').close(); }
+$('dPrev').onclick = () => { let [y, m] = rp.view; m--; if (m < 0) { m = 11; y--; } rp.view = [y, m]; drawRange(); };
+$('dNext').onclick = () => { let [y, m] = rp.view; m++; if (m > 11) { m = 0; y++; } rp.view = [y, m]; drawRange(); };
+$('dOk').onclick = finishRange;
+$('dClear').onclick = () => { rp.from = ''; rp.to = ''; rp.step = 1; if (rp.clearable) { $(rp.a).value = ''; $(rp.b).value = ''; rp.done = true; $('dlgD').close(); } else drawRange(); };
+$('dX').onclick = () => $('dlgD').close();
+$('dlgD').addEventListener('click', e => { if (e.target === $('dlgD')) $('dlgD').close(); });
+$('dlgD').addEventListener('close', () => { const r = rp; if (!r) return; rp = null; syncDates(); if (r.parent && !r.parent.open) r.parent.showModal(); if (r.done && r.onDone) r.onDone(); });
+$('ffDates').onclick = () => { openRange('ffFrom', 'ffTo', {title: '筛选日期 · Filter dates', onDone: () => setMode('filter', true)}); rp.clearable = true; };
+$('ovDates').onclick = () => openRange('ovFrom', 'ovTo', {title: '我的日期 · My dates', onDone: () => { if ($('ovCity').value) setMode('overlap', true); }});
+$('fDates').onclick = () => openRange('fFrom', 'fTo', {title: '到达和离开 · Arrive – Leave', minDay: iso(addDays(new Date(), -1))});
 
 // ---------- 分享小图：我X月在某城市，找搭子 + 二维码 ----------
 let shareEntry = null, shareBlob = null;
