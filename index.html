@@ -106,7 +106,7 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
 .flash{animation:flash 1.2s ease 1}
 @keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 5px #f2a541}}
 #fbFab{position:fixed;right:12px;bottom:16px;z-index:900;background:#0e4b5a;color:#fff;font-weight:800;font-size:15px;border-radius:99px;padding:11px 16px;box-shadow:0 3px 12px rgba(0,0,0,.3)}
-.picker{cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%230e4b5a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:34px;font-weight:600;color:#0e4b5a}
+.picker{display:block;width:100%;text-align:left;border:1px solid #cfc8bc;border-radius:8px;padding:9px 34px 9px 10px;font-size:16px;min-height:42px;cursor:pointer;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%230e4b5a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:34px;font-weight:600;color:#0e4b5a}
 .copt{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border:1px solid #e0dad0;border-radius:10px;padding:10px 12px;margin:5px 0;text-align:left;font-size:16px;color:#1a1c1e}
 .copt b{color:#0e4b5a}.copt .n{font-size:13px;color:#e0763a;font-weight:800;white-space:nowrap;margin-left:8px}
 .copt .z{font-size:13px;color:#585d61}
@@ -148,14 +148,14 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
 </div>
 <div class="bar" id="pFilter" style="display:none">
   <div class="full small">城市和日期都可以不填，不填就是不限 · Leave blank for any</div>
-  <div class="full"><label>城市 City（不选就是所有城市 · optional）</label><input id="ffCity" class="picker" readonly placeholder="所有城市 · All cities"></div>
+  <div class="full"><label>城市 City（不选就是所有城市 · optional）</label><input type="hidden" id="ffCity"><button type="button" class="picker" id="ffCityBtn" data-ph="所有城市 · All cities">所有城市 · All cities</button></div>
   <div><label>从 From</label><input type="date" id="ffFrom"></div>
   <div><label>到 To</label><input type="date" id="ffTo"></div>
   <div class="full"><button type="button" class="pri" id="ffGo" style="width:100%">查找 · Search</button></div>
 </div>
 <div class="bar" id="pOverlap" style="display:none">
   <div class="full small">填你自己的行程，只显示同一城市、和你日期有重叠的人 · Your own trip; shows people whose dates overlap yours</div>
-  <div class="full"><label>我去的城市 My city</label><input id="ovCity" class="picker" readonly placeholder="点这里选城市 · Pick a city"></div>
+  <div class="full"><label>我去的城市 My city</label><input type="hidden" id="ovCity"><button type="button" class="picker" id="ovCityBtn" data-ph="点这里选城市 · Pick a city">点这里选城市 · Pick a city</button></div>
   <div><label>我到达 I arrive</label><input type="date" id="ovFrom"></div>
   <div><label>我离开 I leave</label><input type="date" id="ovTo"></div>
   <div class="full"><button type="button" class="pri" id="ovGo" style="width:100%">查找和我同期的人 · Search</button></div>
@@ -207,7 +207,7 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
 <dialog id="dlg"><form class="dlg" id="form" method="dialog">
   <h2>上地图 · Add me</h2>
   <div class="grid2">
-    <div class="full"><label>城市 City</label><input id="fCity" class="picker" readonly placeholder="点这里选城市 · Pick a city"></div>
+    <div class="full"><label>城市 City</label><input type="hidden" id="fCity"><button type="button" class="picker" id="fCityBtn" data-ph="点这里选城市 · Pick a city">点这里选城市 · Pick a city</button></div>
     <div><label>到达 Arrive</label><input type="date" id="fFrom" required></div>
     <div><label>离开 Leave</label><input type="date" id="fTo" required></div>
     <div><label>昵称 Nickname</label><input id="fNick" required maxlength="20"></div>
@@ -231,7 +231,7 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
     <div class="full"><label>做什么 What</label><input id="iTitle" required maxlength="60" placeholder="一起半日游老城 · Half-day old town walk"></div>
     <div><label>日期 Date</label><input type="date" id="iDay" required></div>
     <div><label>时间 Time</label><input id="iTime" maxlength="20" placeholder="上午 9:30 · 9:30 am"></div>
-    <div class="full"><label>城市 City</label><input id="iCity" class="picker" readonly placeholder="点这里选城市 · Pick a city"></div>
+    <div class="full"><label>城市 City</label><input type="hidden" id="iCity"><button type="button" class="picker" id="iCityBtn" data-ph="点这里选城市 · Pick a city">点这里选城市 · Pick a city</button></div>
     <div class="full"><label>集合地点 Meeting place（选公共场所 public place）</label><input id="iPlace" maxlength="80" placeholder="主广场 · Main square"></div>
     <div class="full"><label>说明 Details（可不填 optional）</label><textarea id="iDetail" maxlength="200" placeholder="AA 拼车，走路为主 · Split the taxi, mostly walking"></textarea></div>
     <div><label>总人数上限 Max people（含你 incl. you）</label><input id="iMax" type="number" min="2" max="50" inputmode="numeric" placeholder="4"></div>
@@ -637,13 +637,15 @@ function optHTML(name, cc, people){
 }
 function bindOpts(){ $('cList').querySelectorAll('.copt').forEach(b => b.onclick = () => pickCity(b.dataset.c)); }
 function pickCity(name){
-  const t = pickTarget; $('dlgC').close(); if (!t) return;
-  $(t).value = name;
+  const t = pickTarget; if (t) $(t).value = name; renderChips(); $('dlgC').close(); if (!t) return;
   if (t === 'ffCity') setMode('filter', true);
   else if (t === 'ovCity') { if ($('ovFrom').value && $('ovTo').value) setMode('overlap', true); else { setMode('overlap', false); $('ovFrom').focus(); } }
 }
+let pickParent = null;
 function openCityPicker(target, kind){
   pickTarget = target; pickKind = kind; $('cQ').value = '';
+  // iPhone 上弹窗里再开弹窗会点不开：先把“上地图/邀请”弹窗收起，选完城市再打开（填过的内容都还在）
+  pickParent = document.querySelector('dialog[open]:not(#dlgC)'); if (pickParent) pickParent.close();
   $('cTitle').textContent = kind === 'find' ? '看哪个城市？ · Which city?' : '你去哪个城市？ · Your city';
   renderPicker(); $('dlgC').showModal(); $('dlgC').scrollTop = 0;
 }
@@ -680,14 +682,17 @@ async function remoteSearch(q, skip){
   if (!rows.length && !fuzzy.length) h += `<div class="count">没找到“${esc(q)}”这个城市，换个写法试试（中文或英文）· City not found, try another spelling</div>`;
   $('cRemote').innerHTML = h; bindOpts();
 }
-function renderChips(){}
+function renderChips(){ // 把选中的城市显示在按钮上
+  ['ffCity','ovCity','fCity','iCity'].forEach(k => { const v = $(k).value, b = $(k + 'Btn'); if (!b) return; const z = v ? zhCity(v) : '';
+    b.textContent = v ? (z ? z + ' ' + v : v) : b.dataset.ph; b.style.color = v ? '#0e4b5a' : '#8a8f93'; }); }
 $('cQ').addEventListener('input', renderPicker);
 $('cX').onclick = () => $('dlgC').close();
+$('dlgC').addEventListener('close', () => { const p = pickParent; pickParent = null; if (p && !p.open) p.showModal(); });
 $('dlgC').addEventListener('click', e => { if (e.target === $('dlgC')) $('dlgC').close(); });
-$('ffCity').onclick = () => openCityPicker('ffCity', 'find');
-$('ovCity').onclick = () => openCityPicker('ovCity', 'any');
-$('fCity').onclick = () => openCityPicker('fCity', 'any');
-$('iCity').onclick = () => openCityPicker('iCity', 'any');
+$('ffCityBtn').onclick = () => openCityPicker('ffCity', 'find');
+$('ovCityBtn').onclick = () => openCityPicker('ovCity', 'any');
+$('fCityBtn').onclick = () => openCityPicker('fCity', 'any');
+$('iCityBtn').onclick = () => openCityPicker('iCity', 'any');
 
 // ---------- 分享小图：我X月在某城市，找搭子 + 二维码 ----------
 let shareEntry = null, shareBlob = null;
