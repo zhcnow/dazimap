@@ -473,7 +473,7 @@ async function load(){
     if (a.p_city) localStorage.setItem('bd_city', a.p_city);
     document.title = (a.p_city ? a.p_city + ' · ' : '') + '旅行搭子地图 · Travel Buddy Map';
     render(); loadStats(); loadCities();
-    setTimeout(() => { map.invalidateSize(); if (a.p_city) centerCity(a.p_city); else fitAll(); }, 30);
+    setTimeout(() => { map.invalidateSize(); if (picking || iPicking) return; if (a.p_city) centerCity(a.p_city); else fitAll(); }, 30);
   }
   catch(e){ $('count').textContent = '没连上，稍后再试 · Could not load: ' + e.message; }
 }
