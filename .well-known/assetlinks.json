@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.dazimap.app",
+    "sha256_cert_fingerprints": ["18:F9:E7:55:0D:4D:F0:6E:EE:05:39:F3:1F:E7:1C:28:81:BF:53:33:7D:81:36:08:F4:AB:72:3B:DD:FE:07:08"]
+  }
+}]

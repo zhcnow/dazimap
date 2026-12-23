@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>旅行搭子地图 · Travel Buddy Map</title>
 <meta name="description" content="在同一个城市、同一段日期，找附近一起玩的旅行搭子 · Find travel buddies in the same city on the same dates">
+<meta name="theme-color" content="#0E4B5A">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
 *{box-sizing:border-box}
@@ -209,7 +213,8 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
   <div class="note">
     <b>隐私 · Privacy：</b>位置只显示大约 500 米的范围，不是你的精确位置；信息在你离开这个城市的第二天自动删除，你也可以随时自己删。只公开你愿意公开的内容。<br>
     Your spot is rounded to about 500 m, never your exact location. Your entry disappears the day after you leave the city, and you can remove it any time.<br>
-    <b>安全 · Safety：</b>第一次见面约在人多的公共场所，告诉朋友你去哪，不要转账或借钱。Meet in busy public places, tell a friend where you're going, never send money.
+    <b>安全 · Safety：</b>第一次见面约在人多的公共场所，告诉朋友你去哪，不要转账或借钱。Meet in busy public places, tell a friend where you're going, never send money.<br>
+    <a href="/privacy.html">隐私政策 · Privacy policy</a>
   </div>
 </main>
 
@@ -292,7 +297,7 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="qrcode.js"></script>
 <script>
-const BUILD = '2026-12-23-2000';
+const BUILD = '2026-12-23-2030';
 // 手机浏览器会缓存旧版本：发现有新版本就自动刷新一次
 fetch(location.pathname + '?b=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => { const m = t.match(/const BUILD = '([^']+)'/);
   if (m && m[1] !== BUILD && !sessionStorage.getItem('bd_rl_' + m[1])) { sessionStorage.setItem('bd_rl_' + m[1], '1'); location.reload(); } }).catch(() => {});

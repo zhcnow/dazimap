@@ -1,0 +1,15 @@
+{
+  "name": "旅行搭子地图 · Travel Buddy Map",
+  "short_name": "搭子地图",
+  "description": "在同一个城市、同一段日期，找附近一起玩的旅行搭子 · Find travel buddies in the same city on the same dates",
+  "start_url": "/?src=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0E4452",
+  "theme_color": "#0E4B5A",
+  "lang": "zh-CN",
+  "icons": [
+    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
