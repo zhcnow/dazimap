@@ -7,7 +7,9 @@
 <meta name="description" content="在同一个城市、同一段日期，找附近一起玩的旅行搭子 · Find travel buddies in the same city on the same dates">
 <meta name="theme-color" content="#0E4B5A">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon-192.png">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
@@ -297,7 +299,7 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="qrcode.js"></script>
 <script>
-const BUILD = '2026-12-23-2030';
+const BUILD = '2026-12-24-0405';
 // 手机浏览器会缓存旧版本：发现有新版本就自动刷新一次
 fetch(location.pathname + '?b=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => { const m = t.match(/const BUILD = '([^']+)'/);
   if (m && m[1] !== BUILD && !sessionStorage.getItem('bd_rl_' + m[1])) { sessionStorage.setItem('bd_rl_' + m[1], '1'); location.reload(); } }).catch(() => {});
