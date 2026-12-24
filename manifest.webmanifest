@@ -1,5 +1,5 @@
 {
-  "name": "旅行搭子地图 · Travel Buddy Map",
+  "name": "搭子地图 · DaziMap",
   "short_name": "搭子地图",
   "description": "在同一个城市、同一段日期，找附近一起玩的旅行搭子 · Find travel buddies in the same city on the same dates",
   "start_url": "/?src=pwa",

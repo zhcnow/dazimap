@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>旅行搭子地图 · Travel Buddy Map</title>
+<title>搭子地图 · DaziMap</title>
 <meta name="description" content="在同一个城市、同一段日期，找附近一起玩的旅行搭子 · Find travel buddies in the same city on the same dates">
 <meta name="theme-color" content="#0E4B5A">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -134,7 +134,7 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
 </head>
 <body>
 <header>
-  <h1>旅行搭子地图 · Travel Buddy Map</h1>
+  <h1>搭子地图 · DaziMap</h1>
   <p>一个人旅行？去哪个城市都能找搭子 · Traveling solo? Find buddies in any city · <a href="#fb" style="color:#ffd29a;font-weight:700">💬 提建议</a></p>
 </header>
 <main>
@@ -299,7 +299,7 @@ h2.sec{font-size:17px;margin:16px 2px 4px;color:#0e4b5a}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="qrcode.js"></script>
 <script>
-const BUILD = '2026-12-24-0410';
+const BUILD = '2026-12-24-0420';
 // 手机浏览器会缓存旧版本：发现有新版本就自动刷新一次
 fetch(location.pathname + '?b=' + Date.now(), {cache: 'no-store'}).then(r => r.text()).then(t => { const m = t.match(/const BUILD = '([^']+)'/);
   if (m && m[1] !== BUILD && !sessionStorage.getItem('bd_rl_' + m[1])) { sessionStorage.setItem('bd_rl_' + m[1], '1'); location.reload(); } }).catch(() => {});
@@ -495,7 +495,7 @@ async function load(){
     const [pp, iv, all] = await Promise.all([rpc('bd_list_any', a), rpc('bd_invites_any', a), mode === 'all' ? Promise.resolve(null) : rpc('bd_list_any', {p_city:null, p_from:null, p_to:null})]);
     people = pp || []; invites = iv || []; total = all ? all.length : people.length;
     if (a.p_city) localStorage.setItem('bd_city', a.p_city);
-    document.title = (a.p_city ? a.p_city + ' · ' : '') + '旅行搭子地图 · Travel Buddy Map';
+    document.title = (a.p_city ? a.p_city + ' · ' : '') + '搭子地图 · DaziMap';
     render(); loadStats(); loadCities();
     setTimeout(() => { map.invalidateSize(); if (picking || iPicking) return; if (a.p_city) centerCity(a.p_city); else fitAll(); }, 30);
   }
@@ -645,7 +645,7 @@ async function leave(jid){
 $('shareBtn').onclick = async () => {
   const cc = mode === 'all' ? '' : curCityOf();
   const url = location.origin + location.pathname + (cc ? '?city=' + encodeURIComponent(cc) : '');
-  const text = cc ? `${cc} 旅行搭子地图 · Travel buddies in ${cc}` : '旅行搭子地图 · Travel Buddy Map';
+  const text = cc ? `${cc} 搭子地图 · DaziMap · Travel buddies in ${cc}` : '搭子地图 · DaziMap';
   try { if (navigator.share) { await navigator.share({title:text, text, url}); return; } } catch(e) { return; }
   try { await navigator.clipboard.writeText(url); alert('链接已复制 · Link copied\n' + url); } catch(e) { prompt('复制这个链接 · Copy this link', url); }
 };
@@ -788,7 +788,7 @@ function drawShare(e, withNick){
   const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#e0763a'); g.addColorStop(1, '#f2a541'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#0e4b5a'; ctx.fillRect(0, 0, W, 96);
   ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  fitFont(ctx, '旅行搭子地图 · Travel Buddy Map', W - 80, 40, 700); ctx.fillText('旅行搭子地图 · Travel Buddy Map', W/2, 50);
+  fitFont(ctx, '搭子地图 · DaziMap', W - 80, 40, 700); ctx.fillText('搭子地图 · DaziMap', W/2, 50);
   const zc = zhCity(e.city), big = zc || e.city;
   fitFont(ctx, `我${monthZh(e.date_from, e.date_to)}在`, W - 120, 60, 700); ctx.fillText(`我${monthZh(e.date_from, e.date_to)}在`, W/2, 170);
   fitFont(ctx, big, W - 80, 104, 900); ctx.fillText(big, W/2, 270);
